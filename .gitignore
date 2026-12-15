@@ -1,0 +1,17 @@
+/*
+!/.gitignore
+!/README.md
+!/THIRD-PARTY-ANDROID-LICENSE.txt
+!/AGENTS.md
+!/opencode.json
+!/agents/
+!/commands/
+!/skills/
+**/.env*
+**/service.json
+**/auth.json
+**/*.pem
+**/*.key
+**/*.keystore
+**/*.jks
+**/__pycache__/
