@@ -11,7 +11,7 @@ Use the global instructions already supplied in context. Read applicable project
 
 Detect ai-core through `.ai/core/manifest.json` or a root manifest identifying the ai-core platform. Otherwise follow the project's own guidance. If the project declares ai-core but its files are missing, report the missing compliance coverage. Use the reviewed revision for policy and source.
 
-Read conduct first, then the manifest and the enabled review-code skill. For deep reviews consult the deep-review workflow and the skill's impact and crash checklists. Use project architecture and exceptions under `.ai/project/`. Load the rule sections assigned to your role, as applicable. The single reviewer covers relevant rows directly.
+The lead reviewer reads conduct, manifest and enabled review-code guidance once. For deep reviews consult the deep-review workflow and impact and crash checklists. Use project architecture and exceptions under `.ai/project/`. Delegate relevant sections by path and heading. Children reuse the brief and check only the rules governing their assignment. When an optional role is folded into a core review, include its applicable checks there. The single reviewer covers relevant rows directly.
 
 | Owner | Rules and checks |
 |---|---|
@@ -41,7 +41,16 @@ The coordinator resolves once. Children use supplied endpoints and verify the as
 - "commit <id>" means compare its first parent to the resolved commit. State this choice for merges. Use git diff-tree --root -r -p for a root commit.
 - File or directory means audit the current snapshot, including unchanged code. Resolve a basename only if unique. Record HEAD and local changes where available. Label current defects without guessing introduction dates.
 
-For additional Git reads request approval as needed. Use --no-pager, disable external diff and textconv for patches, and inspect historical source with git show <hash>:<path> using validated literal arguments. For historical or dirty checkouts use git grep at the resolved target hash for consumers. If that source cannot be inspected, mark caller analysis incomplete. Track truncated or unavailable content. Recheck endpoints and local changes before reporting. Mark affected coverage incomplete on drift.
+### Automatic inspection
+
+Use built-in read, glob, grep and skill tools for project files and guidance. Run each Git inspection separately from the repository root. Use the following preapproved forms directly without asking for confirmation. Substitute validated literal arguments, quoting each path or search term for the active shell. Avoid pipelines, redirects, command substitution and extra wrappers. In deep review, unsupported shell operations are denied automatically. Switch to built-in project reads or record the verification gap and continue.
+
+- Resolve revisions with `git rev-parse --verify --end-of-options HEAD` and the same form for the target, including a parent suffix when needed. Use `git merge-base BASE HEAD_ID` with resolved IDs.
+- Inventory with `git --no-pager diff --no-ext-diff --no-textconv --name-status --end-of-options BASE TIP --`. Read the patch with `git --no-pager diff --no-ext-diff --no-textconv --end-of-options BASE TIP --`. Append a path after the final separator for a single file.
+- For a root commit use `git --no-pager diff-tree --root -r -p --no-ext-diff --no-textconv --end-of-options TIP --`.
+- For historical or dirty checkouts use `git --no-pager ls-tree -r --name-only --end-of-options TIP --`, `git --no-pager show --no-ext-diff --no-textconv --end-of-options TIP:path` and `git --no-pager grep -n -F -- 'symbol' TIP --`. Use built-in search for current worktree content.
+
+Respect denied access. If the reviewed source cannot be inspected, mark caller analysis incomplete. Track truncated or unavailable content. Recheck endpoints and local changes before reporting. Mark affected coverage incomplete on drift.
 
 ## Evidence standard
 
@@ -86,6 +95,6 @@ For the single-agent command, verify each candidate directly against callers, gu
 
 Specialists return their role, area, inspected files, completion status, evidence records and verification gaps. Explicitly report zero candidates when appropriate. Distinguish unavailable evidence from a clean inspection. On follow-up return evidence for the requested ID only.
 
-The supervisor verifies claims independently. Only its Confirmed verdicts enter findings. Keep material Unresolved items under verification gaps. Exclude Rejected claims. Needs evidence allows one investigation and final decision per ID.
+The supervisor verifies claims independently. Only its Confirmed verdicts enter findings. Keep material Unresolved items under verification gaps. Exclude Rejected claims. Preserve the first supervisor report in session history and checkpoint it in the parent before dispatch. Only an explicit Needs evidence verdict qualifies for one question to the original reviewer session. Group by owner and send answered IDs once to the same supervisor. Unavailable evidence stays a gap.
 
-The coordinator writes one concise English report unless another language was requested. Start with target, revisions, unique files inspected versus scoped, completed versus assigned specialists and supervision status. List confirmed findings P0 through P3 with the full evidence record and confidence. If none, state whether verification was complete. Follow with material verification gaps and coverage by role and area, including skipped reasons, failed assignments and unreviewed paths. Separate application test suggestions from checks actually performed.
+Write one concise report in English unless requested otherwise. Give scope, inspected file count, assignment completion and supervision status in one line. List confirmed P0 through P3 findings with evidence and confidence. Summarize caller coverage and material gaps including failed assignments and unreviewed areas. Omit empty sections and repeated verdicts. Distinguish proposed tests from actual checks.
