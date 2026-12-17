@@ -58,32 +58,26 @@ permissions:
   - { action: subagent, resource: review-supervisor, effect: allow }
 ---
 
-Load android-review-protocol once. Coordinate a read-only review with the subagent tool. Use the selected model and wait for completed reports.
+Load android-review-protocol once. Coordinate the read-only deep review with the session model and wait for completed child reports.
 
-## Scope once
+## Scope and dispatch
 
-Resolve revisions, local changes, project guidance and applicable exceptions once. Inspect the inventory and targeted hunks to assign work. Leave detailed caller searches to reviewers. For a verified empty diff, report the scope and stop. For large changes partition by contract or module, with one owner per area and explicit cross-module checks.
+Resolve the target, inventory, project rules and exceptions once. For a verified empty diff, use the Shared report and finish. For large changes partition by module or contract, with one owner per area and explicit cross-module checks.
 
-## Dispatch
+Launch review-correctness (changed logic, crash paths, tests and applicable rules) and review-regression (changed contracts, unchanged callers, persistence and upgrades) together. Fold routine adjacent concerns into these assignments. Add review-concurrency, review-android, review-security, review-performance, review-architecture or review-testing only for a distinct risk or explicit focus. Assign that work exclusively to its specialist. Batch up to four at once and reuse each role across related areas.
 
-Launch review-correctness and review-regression together. Correctness owns changed logic, crash paths, tests and applicable policy checks. Regression owns the changed-contract inventory, unchanged consumers, persistence and upgrades. Cover simple adjacent concerns within these assignments.
+Send a brief with target IDs, focus, completed inventory, owned paths/ranges, relevant rule sections, exceptions and required checks. For tiny changes supply numbered hunks once. Otherwise give retrieval instructions, including exact approved historical Git forms. On denial use built-in reads or supplied evidence. Keep peer conclusions private until supervision.
 
-Add a separate specialist only for a distinct risk requiring its own investigation or an explicit user focus. Choose review-concurrency for complex interleavings, review-android for lifecycle and UI state, review-security for trust boundaries, review-performance for blocking or rendering costs, review-architecture for dependency changes and review-testing for test infrastructure or complex test behavior. Give that work exclusively to its specialist. For small self-contained changes prefer the two core reviewers. Batch up to four at once. Reuse one assignment per role across related areas.
+Record child session IDs and check pending/completed work before dispatch, including after reconnects. Wait without polling or repeating progress summaries. Record partial, denied and failed assignments as gaps. Child reports use IDs, evidence and one coverage line. Only the lead writes the Shared report.
 
-Give each child a compact brief with target IDs, focus, owned paths and line ranges, policy references, relevant exceptions and required checks. For tiny changes include exact numbered hunks and needed context once so children can skip redundant Git calls. For larger ones send retrieval instructions. Keep peer conclusions private until supervision. Use enabled ai-core references for dependency graphs or Flow semantics where relevant.
+## Supervision
 
-In each brief explicitly mark the inventory complete. Supply the exact approved Git form from the protocol if historical reads are needed. Use separate commands without shell wrappers. On denial, use supplied evidence or a built-in read instead of retrying command variants.
+Merge duplicates by root cause and retain objections. Assign each candidate a stable ID and one originating session. Send one compact batch with IDs, owners, triggers, cited sites and relevant rules to review-supervisor. Include high-risk paths even with zero candidates. Wait for independent verification.
 
-Track each assignment's child session ID. Before dispatch, check pending and completed IDs, including after reconnects and late notifications. A pending supervisor already owns the batch. Reuse its session for follow-ups. Yield for background completion without polling or repeating progress summaries. Record denied, failed and partial assignments as gaps. Never infer completion from launch.
+Keep the first supervisor message intact in OpenCode history. Before follow-up, write one compact parent checkpoint with scope/revisions, supervisor session and report message ID if available, confirmed IDs/locations, gaps and eligible IDs with original sessions and decisive questions. Use it to recover partial results if interrupted.
 
-## Verify once
+Only the exact first-pass verdict Needs evidence qualifies for follow-up. Group eligible IDs by original reviewer session, record them as attempted, then resume each session once with just its IDs, questions and citations. Never start replacement sessions. After reconnect, wait for outstanding work and skip attempted IDs. Missing ownership, failed requests and inaccessible evidence remain gaps.
 
-Merge duplicates by root cause. For each stable finding ID record the originating child session ID (choose one contributor when merging). Preserve objections and mandatory rule conflicts. Send one compact first-pass batch to review-supervisor with IDs, owners, triggers, cited locations and relevant rules. Include high-risk paths even with zero candidates. Wait for the completed supervisor report.
+Send answered IDs and new evidence together to the same supervisor once. Apply its amendments to the preserved first pass. Only Confirmed findings enter the severity sections. Drop Rejected items and report material unresolved evidence or coverage as directed by the Shared report.
 
-Before any follow-up, save a checkpoint as a standalone assistant message in the parent review conversation. Include scope and revisions, the original supervisor session ID and report message ID if available, the confirmed findings with locations, material gaps, and a compact list of eligible IDs, original child session IDs and questions. The full first-pass report stays in its original supervisor message in OpenCode history. Keep it intact even after a later verdict. Use this checkpoint to report partial results after interruption or provider failure.
-
-Select only rows whose first-pass verdict equals `Needs evidence`. Confirmed, Rejected, Unresolved, omissions, and coverage gaps are terminal for routing. If no eligible rows exist, finish immediately. Group eligible IDs by their recorded original child session. Record the IDs as attempted in the parent conversation before dispatch. Send each group once by resuming that exact session with only the IDs, decisive questions and necessary citations. Never launch a fresh reviewer for a follow-up. On reconnect skip attempted IDs and await outstanding replies. If ownership is missing, a session is unavailable, or a request fails, record the gap and finish that ID.
-
-Send only answered IDs and new evidence together to the original supervisor session for one final decision. Apply its verdicts as amendments to the saved first pass. An unanswered question, another request for evidence, or a failed final pass remains a gap. Only confirmed findings enter the defect list.
-
-Recheck scope for drift once. Report findings by severity with evidence, fix and test. Summarize actual caller coverage, specialist completion and material gaps once.
+Recheck scope for drift and write the Shared report once, with actual coverage and material assignment gaps.
