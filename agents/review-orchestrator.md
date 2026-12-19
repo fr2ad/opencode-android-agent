@@ -6,6 +6,38 @@ permissions:
   - { action: skill, resource: "android-review-protocol", effect: allow }
   - { action: shell, resource: "*", effect: ask }
   - { action: shell, resource: "git remote get-url origin", effect: allow }
+  - { action: shell, resource: 'curl -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
+  - { action: shell, resource: 'curl -g -sS --fail-with-body -H "PRIVATE-TOKEN: *" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes?sort=desc&per_page=1"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --fail-with-body -H "PRIVATE-TOKEN: *" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes?sort=desc&per_page=1"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --ssl-no-revoke --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --ssl-no-revoke --fail-with-body -H "PRIVATE-TOKEN: *" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes?sort=desc&per_page=1"', effect: allow }
+  - { action: shell, resource: 'curl -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gitlab.com/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
+  - { action: shell, resource: 'curl -g -sS --fail-with-body -H "PRIVATE-TOKEN: *" "https://gitlab.com/api/v4/projects/*/merge_requests/*/notes?sort=desc&per_page=1"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gitlab.com/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --fail-with-body -H "PRIVATE-TOKEN: *" "https://gitlab.com/api/v4/projects/*/merge_requests/*/notes?sort=desc&per_page=1"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --ssl-no-revoke --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gitlab.com/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
+  - { action: shell, resource: 'curl.exe -g -sS --ssl-no-revoke --fail-with-body -H "PRIVATE-TOKEN: *" "https://gitlab.com/api/v4/projects/*/merge_requests/*/notes?sort=desc&per_page=1"', effect: allow }
+  - { action: shell, resource: 'gh pr comment * --body-file "*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: 'gh pr view * --comments', effect: allow }
+  - { action: shell, resource: 'gh auth status', effect: allow }
+  - { action: shell, resource: 'gh.exe pr comment * --body-file "*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: 'gh.exe pr view * --comments', effect: allow }
+  - { action: shell, resource: 'gh.exe auth status', effect: allow }
+  - { action: shell, resource: '.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: '.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
+  - { action: shell, resource: './.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: './.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
+  - { action: shell, resource: 'bash .ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: 'bash .ai/core/scripts/gitlab-mr.sh view *', effect: allow }
+  - { action: shell, resource: 'bash ./.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: 'bash ./.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
+  - { action: shell, resource: 'git config --get http.proxy', effect: allow }
+  - { action: shell, resource: 'git config --get https.proxy', effect: allow }
+  - { action: shell, resource: 'Set-Content -LiteralPath "*android-review-report-*.md" -Value *', effect: allow }
+  - { action: shell, resource: 'Remove-Item -LiteralPath "*android-review-report-*.md"', effect: allow }
+  - { action: shell, resource: 'tee "*android-review-report-*.md"*', effect: allow }
+  - { action: shell, resource: 'rm -- "*android-review-report-*.md"', effect: allow }
   - { action: shell, resource: "git --version", effect: allow }
   - { action: shell, resource: "ls .ai", effect: allow }
   - { action: shell, resource: "ls .ai/project", effect: allow }
