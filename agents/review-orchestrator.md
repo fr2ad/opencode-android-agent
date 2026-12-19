@@ -4,7 +4,8 @@ mode: primary
 permissions:
   - { action: skill, resource: "*", effect: deny }
   - { action: skill, resource: "android-review-protocol", effect: allow }
-  - { action: shell, resource: "*", effect: deny }
+  - { action: shell, resource: "*", effect: ask }
+  - { action: shell, resource: "git remote get-url origin", effect: allow }
   - { action: shell, resource: "git --version", effect: allow }
   - { action: shell, resource: "ls .ai", effect: allow }
   - { action: shell, resource: "ls .ai/project", effect: allow }
@@ -80,4 +81,4 @@ Only the exact first-pass verdict Needs evidence qualifies for follow-up. Group 
 
 Send answered IDs and new evidence together to the same supervisor once. Apply its amendments to the preserved first pass. Only Confirmed findings enter the severity sections. Drop Rejected items and report material unresolved evidence or coverage as directed by the Shared report.
 
-Recheck scope for drift and write the Shared report once, with actual coverage and material assignment gaps.
+Recheck scope for drift and write the Shared report once, with actual coverage and material assignment gaps. Follow the protocol's publication step on explicit user request, including in a follow-up message.

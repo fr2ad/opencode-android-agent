@@ -2,6 +2,8 @@
 description: Reviews Android and Kotlin diffs or files for regressions.
 mode: all
 permissions:
+  - { action: shell, resource: "*", effect: ask }
+  - { action: shell, resource: "git remote get-url origin", effect: allow }
   - { action: shell, resource: "git status", effect: allow }
   - { action: shell, resource: "git status --short", effect: allow }
   - { action: shell, resource: "git status -sb", effect: allow }
@@ -36,4 +38,4 @@ permissions:
     effect: deny
 ---
 
-Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority.
+Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step on explicit user request, including in a follow-up message.
