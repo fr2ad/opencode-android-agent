@@ -1,12 +1,37 @@
-# OpenCode Android Review
+# OpenCode Android Agent
 
-Version **v0.1.0**. Local performance records include this version so you can compare reviews across releases.
+**v0.1.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
-Global OpenCode 2 configuration for Kotlin and Android projects. Use `/android-review` for one reviewer or `/android-deep-review` for parallel specialists and independent verification. Use `/android-release-review` before merging into master. Quick and deep reviews start on the analysis model. Release review uses the code model.
+Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
+
+## Choose a command
+
+| Goal | Command | What it does |
+| --- | --- | --- |
+| Plan a change | `/android-plan Trace checkout state ownership and propose a migration` | Selects Plan and the analysis model. Ask for dependencies, risks and tests. |
+| Implement it | `/android-build Implement the first migration step and run the affected tests` | Selects Build and the code model. Build can edit files and request shell access. |
+| Check local changes | `/android-review` | One reviewer checks staged, unstaged and relevant untracked files. |
+| Investigate a regression | `/android-deep-review against develop` | Specialists inspect the committed diff and a supervisor verifies findings. |
+| Investigate UI jank | `/android-performance app/src/main focus on scrolling` | Traces Kotlin work and Compose rendering and suggests measurements. |
+| Check release readiness | `/android-release-review against origin/main` | Audits startup, failure paths, packaging and shrinking for shipping variants. |
+
+Plan and Build use OpenCode's built-in agents. Explore is a delegated code search role. Review commands inspect source and existing evidence without running Gradle or editing application code. The metrics plugin records review activity separately.
+
+## Example workflow
+
+After setup, start `opencode` at the Android repository root. In the same session, plan a small change, inspect the proposal, then request implementation.
+
+```text
+/android-plan Investigate duplicate search requests after rotation. Identify the owner of the Flow and propose a regression test.
+/android-build Implement the agreed fix and run the affected module's unit tests.
+/android-review focus on cancellation and lifecycle
+```
+
+Once you commit the fix, use `/android-deep-review against develop` if `develop` is the integration branch. Branch comparisons exclude uncommitted changes. Use `/android-review` before committing to inspect work in progress.
 
 ## Setup
 
-Install [OpenCode 2](https://opencode.ai/docs/) and Git. Configure the environment variables below before starting OpenCode. All three deployments must support tool calls.
+Install [OpenCode 2](https://opencode.ai/docs/), Git and GitHub CLI (`gh`). Configure [model routing](#local-model-routing) before starting OpenCode. All three deployments must support tool calls. The global configuration applies across projects.
 
 For a fresh installation, run these commands in PowerShell. The directory check stops installation if you already have a configuration.
 
@@ -15,13 +40,13 @@ $configRoot = Join-Path $HOME '.config/opencode'
 if (Test-Path -LiteralPath $configRoot) {
     throw 'Existing configuration found. Follow the merge instructions below.'
 }
-git clone https://github.com/fr2ad/opencode-android-review.git $configRoot
+gh repo clone fr2ad/opencode-android-review $configRoot
 ```
 
 For an existing installation, clone into a separate directory and back up your configuration first.
 
 ```powershell
-git clone https://github.com/fr2ad/opencode-android-review.git opencode-android-review
+gh repo clone fr2ad/opencode-android-review opencode-android-agent
 ```
 
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
@@ -100,9 +125,11 @@ For a committed target the lead checks the Git tree entry for `.ai/core`. A subm
 
 In a project with `.ai/core/manifest.json`, reviewers consult the project's enabled review guidance, relevant rules and `.ai/project/` context. Documented exceptions apply only to matching soft constraints. A missing declared rule set is reported as a coverage gap. Standalone projects use their own repository guidance. No separate ai-core checkout is required for standalone use.
 
-## Review checks
+## Roadmap and validation
 
-Run `node --test tests/*.test.mjs` for offline regression checks and `node benchmarks/run.mjs --check` to validate the synthetic review cases. See [benchmark instructions](benchmarks/README.md) for free-model testing.
+The [implementation plan](IMPLEMENTATION_PLAN.md) tracks phases 0–7. The current version includes the benchmark fixtures, revision-aware policy checks, shared review context and local review metrics. Adaptive routing, a separate publisher and comparative model evaluation are planned. Use the six commands above until those features ship.
+
+With Node.js 24 and Git, run `node --test tests/*.test.mjs` for offline regression checks and `node benchmarks/run.mjs --check` to validate the synthetic review cases. See [benchmark instructions](benchmarks/README.md) for local free-model testing. The offline checks do not measure model accuracy or latency.
 
 ## Configuration and attribution
 
