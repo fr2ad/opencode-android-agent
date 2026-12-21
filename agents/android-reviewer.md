@@ -57,6 +57,8 @@ permissions:
   - { action: shell, resource: "git --no-pager show --no-ext-diff --no-textconv --end-of-options *", effect: allow }
   - { action: shell, resource: "git --no-pager grep -n -F -- *", effect: allow }
   - { action: shell, resource: "git --no-pager ls-tree -r --name-only --end-of-options *", effect: allow }
+  - { action: shell, resource: "git --no-pager ls-tree --end-of-options * -- .ai/core manifest.json", effect: allow }
+  - { action: shell, resource: "git --no-pager -C .ai/core --git-dir=.git show --no-ext-diff --no-textconv --end-of-options *:*", effect: allow }
   - { action: shell, resource: "git ls-files", effect: allow }
   - { action: shell, resource: "git ls-files --others --exclude-standard", effect: allow }
   - { action: shell, resource: "pwd", effect: allow }

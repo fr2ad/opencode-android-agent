@@ -1,5 +1,7 @@
 # OpenCode Android Review
 
+Version **v0.1.0**. Local performance records include this version so you can compare reviews across releases.
+
 Global OpenCode 2 configuration for Kotlin and Android projects. Use `/android-review` for one reviewer or `/android-deep-review` for parallel specialists and independent verification. Use `/android-release-review` before merging into master. Quick and deep reviews start on the analysis model. Release review uses the code model.
 
 ## Setup
@@ -23,9 +25,9 @@ git clone https://github.com/fr2ad/opencode-android-review.git opencode-android-
 ```
 
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
-2. Merge the contents of `agents/`, `commands/` and `skills/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
+2. Merge the contents of `agents/`, `commands/`, `skills/` and `plugins/android-review-metrics/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
 3. Merge the engineering guidance from `AGENTS.md` and the Company provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
-4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `review-orchestrator` and nine review subagents. Type `/android-` in the command picker to verify the three review commands plus `/android-build` and `/android-plan`.
+4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the four review commands plus `/android-build` and `/android-plan`.
 
 ## Local model routing
 
@@ -51,11 +53,18 @@ Use `/android-plan Trace checkout state ownership` or `/android-build Implement 
 | --- | --- |
 | `/android-review` | Staged, unstaged and relevant untracked files |
 | `/android-review app/src/main` | Current directory snapshot under the named path |
+| `/android-performance` | Compose and Kotlin performance risks in local changes |
+| `/android-performance app/src/main focus on scrolling` | Current source under that path, including unchanged code |
+| `/android-performance against develop focus on Flow` | Changes since the merge base with develop through HEAD |
 | `/android-deep-review against develop` | Merge base with develop through HEAD |
 | `/android-deep-review commit abc123` | One commit against its first parent |
 | `/android-deep-review against main focus on authentication` | Branch changes with extra attention to authentication |
 | `/android-release-review` | Committed changes since the merge base with origin/master, falling back to local master |
 | `/android-release-review against origin/main focus on serialization` | Release checks against an explicit branch with extra attention to serialization |
+
+### Performance checks
+
+`/android-performance` runs `review-performance` directly on `company/code`. It traces work from Kotlin producers to Compose rendering, reports reachable costs and suggests a metric for each proposed fix. This static review does not run benchmarks or publish results. For independent verification use `/android-deep-review against develop focus on performance` with the appropriate base branch.
 
 ### Before merging into master
 
@@ -65,18 +74,40 @@ The release report includes a module table. It checks the contents of referenced
 
 ### Deep review
 
+The lead prepares a [shared evidence brief](skills/android-review-context/SKILL.md) with one owner per concern and a soft budget for each role. These targets guide the model and do not enforce a runtime limit. The lead records completed work after each batch. If a specialist fails, the report identifies missing coverage. The supervisor still checks the original evidence independently.
+
 For a nonempty change, the deep reviewer starts with correctness and regression reviewers. They cover routine tests and adjacent concerns. A specialist joins for a distinct risk or an explicit focus. Each role sees a smaller skill list and receives only its assigned paths and policy references. The supervisor saves its first report in its OpenCode session. The parent posts a checkpoint before any follow-up so first-pass results remain available if the provider stops. Only findings marked `Needs evidence` qualify. Each original reviewer session receives its questions together, once. The same supervisor appends decisions for answered questions. Wait for the consolidated coverage report. Background tasks can continue after a CLI progress message.
 
-All three commands automatically allow routine project inspection, including Git status, revision lookup, merge bases, comparisons and historical source searches using the [documented command forms](skills/android-review-protocol/SKILL.md#automatic-inspection). During review, agents skip unsupported shell operations. For quick and deep reviews, once you approve the report and destination, the lead uses [preapproved publication commands](skills/android-review-protocol/SKILL.md#publish-a-completed-report) to post it in the same session. GitHub uses `gh`, GitLab uses the project's helper, and curl fallback is preapproved for gp.devpod.ir and gitlab.com note endpoints. Other shell forms may require permission. Specialists retain read-only permissions. Reviewers have edit tools disabled and use existing CI reports for build and test evidence. Switch to Build for implementation. Deep reviews consume more model quota because each specialist has its own context.
+All four review commands automatically allow routine project inspection, including Git status, revision lookup, merge bases, comparisons and historical source searches using the [documented command forms](skills/android-review-protocol/SKILL.md#automatic-inspection). During review, agents skip unsupported shell operations. For quick and deep reviews, once you approve the report and destination, the lead uses [preapproved publication commands](skills/android-review-protocol/SKILL.md#publish-a-completed-report) to post it in the same session. GitHub uses `gh`, GitLab uses the project's helper, and curl fallback is preapproved for gp.devpod.ir and gitlab.com note endpoints. Other shell forms may require permission. Specialists retain read-only permissions. Reviewers have edit tools disabled and use existing CI reports for build and test evidence. Switch to Build for implementation. Deep reviews consume more model quota because each specialist has its own context.
+
+## Local review performance records
+
+Restart OpenCode after installing the plugin. Each of the four Android review commands produces one local Markdown file when the lead execution ends. For example, a review on `fix/ocr-crash` can produce the following path under the reviewed Git root.
+
+```text
+.android-reviews/2026-12-21T11-30-00_fix-ocr-crash_android-deep-review_3e481bf7c152640d.md
+```
+
+The filename uses local completion time, a filesystem-safe branch name, the command and a unique suffix. A detached checkout uses a short commit ID. The record identifies the checkout HEAD at review start, which can differ from an explicitly reviewed historical commit. Compare matching targets and review types.
+
+The plugin measures elapsed time and aggregates observed model steps, tool calls, errors, retries and token usage across the lead and its specialists. Repeated reads compare request arguments and exclude supervisor reads. Finding counts come from top-level bullets under the standard English severity headings. Unavailable counts are marked `n/a`. Successful execution alone does not establish accuracy.
+
+The directory ignores its own contents. The plugin never posts metrics or copies source, prompts or report bodies. GitLab publication still uses only the approved report. A publication follow-up needs no second metrics file. If the plugin is disabled, the server stops before the terminal event, or the Git root is inaccessible, the record can be absent. Check server logs if a file is missing.
 
 ## Optional ai-core integration
 
+For a committed target the lead checks the Git tree entry for `.ai/core`. A submodule uses the commit recorded in the parent tree even if another revision is checked out. Missing objects remain coverage gaps. Local changes and path audits use working files. The reviewer never updates submodules.
+
 In a project with `.ai/core/manifest.json`, reviewers consult the project's enabled review guidance, relevant rules and `.ai/project/` context. Documented exceptions apply only to matching soft constraints. A missing declared rule set is reported as a coverage gap. Standalone projects use their own repository guidance. No separate ai-core checkout is required for standalone use.
+
+## Review checks
+
+Run `node --test tests/*.test.mjs` for offline regression checks and `node benchmarks/run.mjs --check` to validate the synthetic review cases. See [benchmark instructions](benchmarks/README.md) for free-model testing.
 
 ## Configuration and attribution
 
 The [shared protocol](skills/android-review-protocol/SKILL.md) defines scope and evidence requirements. [Agent prompts](agents/) define routing and responsibilities. To override a model, set the corresponding `agents.<agent-id>.model` in your local OpenCode configuration.
 
-The 37 bundled skills other than `android-review-protocol` come from [Google's Android skills](https://github.com/android/skills). Their upstream license is included in [THIRD-PARTY-ANDROID-LICENSE.txt](THIRD-PARTY-ANDROID-LICENSE.txt). Retain the embedded notices in their supporting materials.
+The 37 bundled skills other than `android-review-protocol` and `android-review-context` come from [Google's Android skills](https://github.com/android/skills). Their upstream license is included in [THIRD-PARTY-ANDROID-LICENSE.txt](THIRD-PARTY-ANDROID-LICENSE.txt). Retain the embedded notices in their supporting materials.
 
 Keep machine-specific service settings, credentials and local provider secrets out of Git. Review any local changes to tracked configuration before pushing.

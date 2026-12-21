@@ -23,6 +23,8 @@ permissions:
   - { action: shell, resource: "git --no-pager show --no-ext-diff --no-textconv --end-of-options *", effect: allow }
   - { action: shell, resource: "git --no-pager grep -n -F -- *", effect: allow }
   - { action: shell, resource: "git --no-pager ls-tree -r --name-only --end-of-options *", effect: allow }
+  - { action: shell, resource: "git --no-pager ls-tree --end-of-options * -- .ai/core manifest.json", effect: allow }
+  - { action: shell, resource: "git --no-pager -C .ai/core --git-dir=.git show --no-ext-diff --no-textconv --end-of-options *:*", effect: allow }
   - { action: edit, resource: "*", effect: deny }
   - { action: subagent, resource: "*", effect: deny }
   - { action: "*_*", resource: "*", effect: deny }
@@ -53,6 +55,8 @@ Use the protocol's literal command forms. Run commands separately with validated
 - Record startup coverage explicitly in Risk Assessment, including entry points checked, failure paths and any gaps. Report a verified newly introduced indefinite startup hang as Critical when it prevents normal app entry, even without an exception or ANR.
 
 ## Required module audit
+
+Reuse each verified convention plugin, shared shrinking rule and serialization configuration within this review. Key each observation by revision, variant and path. Recheck module-specific wiring and exceptions before applying shared evidence. Never reuse results across revisions without verifying identical inputs.
 
 - Inventory every Android module with changed shipping sources, resources or build configuration. Include unchanged rule files. For large diffs, batch by module and reconcile the inventory before reporting. Use the protocol's exact Git command forms.
 - For each shipping variant trace minification, obfuscation and resource shrinking through app and convention configuration. Resolve proguardFile(s), consumerProguardFile(s), defaults and includes. Read the actual referenced files at HEAD. Check whether each file is applied to the app, exported to consumers, missing, unwired, empty, comments only or still a template.

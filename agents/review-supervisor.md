@@ -44,6 +44,8 @@ permissions:
   - { action: shell, resource: "git --no-pager show --no-ext-diff --no-textconv --end-of-options *", effect: allow }
   - { action: shell, resource: "git --no-pager grep -n -F -- *", effect: allow }
   - { action: shell, resource: "git --no-pager ls-tree -r --name-only --end-of-options *", effect: allow }
+  - { action: shell, resource: "git --no-pager ls-tree --end-of-options * -- .ai/core manifest.json", effect: allow }
+  - { action: shell, resource: "git --no-pager -C .ai/core --git-dir=.git show --no-ext-diff --no-textconv --end-of-options *:*", effect: allow }
   - { action: shell, resource: "git ls-files", effect: allow }
   - { action: shell, resource: "git ls-files --others --exclude-standard", effect: allow }
   - { action: shell, resource: "pwd", effect: allow }
@@ -53,7 +55,7 @@ permissions:
   - { action: "*_*", resource: "*", effect: deny }
 ---
 
-Use the assigned scope and revisions. Static inspection only, using read, glob, grep and read-only Git. No edits, builds or delegation. Reuse supplied scope and policy references. Load android-review-protocol if the brief lacks required scope, policy or evidence criteria. Read only relevant rule sections and source ranges. Batch independent reads. Avoid repeating inventory, full diffs, unrelated checks and progress updates.
+Use the assigned scope and revisions. Static inspection only, using read, glob, grep and read-only Git. No edits, builds or delegation. Reuse supplied scope and policy references. Use the supplied evidence criteria and rule excerpts. Load android-review-protocol once only for missing instructions. Respect the assigned soft budget. Reserve the last fifth for verification, extend for a specific material risk with a reason, and report unfinished checks. Do not retry identical failures or repeat completed searches. Read only relevant rule sections and source ranges. Batch independent reads. Avoid repeating inventory, full diffs, unrelated checks and progress updates.
  Verify source independently. Return concise verdicts with citations and corrections, reusing IDs instead of restating claims.
 
 Independently read the governing rule and exception scope. Confirm mandatory violations on textual evidence and cite the conflict. Apply the protocol's confidence and severity criteria to runtime findings. Check any claimed build regression against the baseline or changed diagnostic.

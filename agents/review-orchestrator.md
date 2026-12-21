@@ -4,6 +4,7 @@ mode: primary
 permissions:
   - { action: skill, resource: "*", effect: deny }
   - { action: skill, resource: "android-review-protocol", effect: allow }
+  - { action: skill, resource: "android-review-context", effect: allow }
   - { action: shell, resource: "*", effect: ask }
   - { action: shell, resource: "git remote get-url origin", effect: allow }
   - { action: shell, resource: 'curl -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
@@ -73,6 +74,8 @@ permissions:
   - { action: shell, resource: "git --no-pager show --no-ext-diff --no-textconv --end-of-options *", effect: allow }
   - { action: shell, resource: "git --no-pager grep -n -F -- *", effect: allow }
   - { action: shell, resource: "git --no-pager ls-tree -r --name-only --end-of-options *", effect: allow }
+  - { action: shell, resource: "git --no-pager ls-tree --end-of-options * -- .ai/core manifest.json", effect: allow }
+  - { action: shell, resource: "git --no-pager -C .ai/core --git-dir=.git show --no-ext-diff --no-textconv --end-of-options *:*", effect: allow }
   - { action: shell, resource: "git ls-files", effect: allow }
   - { action: shell, resource: "git ls-files --others --exclude-standard", effect: allow }
   - { action: shell, resource: "pwd", effect: allow }
@@ -95,17 +98,17 @@ Load android-review-protocol once. Coordinate the read-only deep review with the
 
 ## Scope and dispatch
 
-Resolve the target, inventory, project rules and exceptions once. For a verified empty diff, use the Shared report and finish. For large changes partition by module or contract, with one owner per area and explicit cross-module checks.
+Resolve the target and inventory once. For a verified empty diff, use the Shared report and finish. Load android-review-context once for nonempty work. Resolve policy and exceptions at the reviewed revision. Prepare the shared evidence and apply the ownership and budget table.
 
 Launch review-correctness (changed logic, crash paths, tests and applicable rules) and review-regression (changed contracts, unchanged callers, persistence and upgrades) together. Fold routine adjacent concerns into these assignments. Add review-concurrency, review-android, review-security, review-performance, review-architecture or review-testing only for a distinct risk or explicit focus. Assign that work exclusively to its specialist. Batch up to four at once and reuse each role across related areas.
 
-Send a brief with target IDs, focus, completed inventory, owned paths/ranges, relevant rule sections, exceptions and required checks. For tiny changes supply numbered hunks once. Otherwise give retrieval instructions, including exact approved historical Git forms. On denial use built-in reads or supplied evidence. Keep peer conclusions private until supervision.
+Send the scoped brief from android-review-context to each child. Include evidence criteria so children can skip loading the full protocol. Use built-in reads for committed files only after verifying they match the requested revision. Never substitute working files for missing historical evidence.
 
-Record child session IDs and check pending/completed work before dispatch, including after reconnects. Wait without polling or repeating progress summaries. Record partial, denied and failed assignments as gaps. Child reports use IDs, evidence and one coverage line. Only the lead writes the Shared report.
+Before dispatch and after reconnect, reconcile assignments against session history. Keep a compact checkpoint in the parent session after each batch, before supervision. Include endpoints, role, child session, status, finding IDs and report reference or concise evidence, plus remaining gaps. Never relaunch completed or pending work. Wait without polling. On provider failure, denial, missing context or budget exhaustion preserve completed evidence, record the affected checks and continue independent work. Do not change models or retry identical failed operations. Only the lead writes the Shared report.
 
 ## Supervision
 
-Merge duplicates by root cause and retain objections. Assign each candidate a stable ID and one originating session. Send one compact batch with IDs, owners, triggers, cited sites and relevant rules to review-supervisor. Include high-risk paths even with zero candidates. Wait for independent verification.
+Merge duplicates by root cause and retain objections. Assign each candidate a stable ID and one originating session. Send review-supervisor a scoped brief with its budget, policy revision, IDs, owners, triggers, objections and cited sites. Include high-risk paths even with zero candidates. Wait for independent verification. If supervision fails, preserve any completed verdicts, report incomplete supervision and keep unverified candidates out of severity sections. Use Plausible only for supported hypotheses. Never issue a clean verdict on missing coverage.
 
 Keep the first supervisor message intact in OpenCode history. Before follow-up, write one compact parent checkpoint with scope/revisions, supervisor session and report message ID if available, confirmed IDs/locations, gaps and eligible IDs with original sessions and decisive questions. Use it to recover partial results if interrupted.
 

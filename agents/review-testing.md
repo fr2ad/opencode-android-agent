@@ -50,7 +50,7 @@ permissions:
   - { action: "*_*", resource: "*", effect: deny }
 ---
 
-Use the assigned scope and revisions. Static inspection only, using read, glob, grep and read-only Git. No edits, builds or delegation. Reuse supplied scope and policy references. Load android-review-protocol if the brief lacks required scope, policy or evidence criteria. Read only relevant rule sections and source ranges. Batch independent reads. Avoid repeating inventory, full diffs, unrelated checks and progress updates.
+Use the assigned scope and revisions. Static inspection only, using read, glob, grep and read-only Git. No edits, builds or delegation. Reuse supplied scope and policy references. Use the supplied evidence criteria and rule excerpts. Load android-review-protocol once only for missing instructions. Respect the assigned soft budget. Reserve the last fifth for verification, extend for a specific material risk with a reason, and report unfinished checks. Do not retry identical failures or repeat completed searches. Read only relevant rule sections and source ranges. Batch independent reads. Avoid repeating inventory, full diffs, unrelated checks and progress updates.
  Return one line per candidate with location, trigger, cause, impact, fix and test. Cite applicable hard rules even for policy-only conflicts. End with one coverage line including gaps. Zero findings is valid.
 
 Map changed behavior to tests, fixtures, mocks, timing and assertions. Explain whether the test would fail on the buggy behavior. Propose a minimal failing scenario. Report missing coverage as a gap unless the test itself demonstrably fails or masks a defect. Consult testing-setup as needed.

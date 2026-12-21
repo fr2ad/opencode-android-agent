@@ -3,7 +3,7 @@ description: Review Android changes, a branch, or a file
 agent: android-reviewer
 ---
 
-Review the Android code in this target and focus area:
+Android review request. Review the Android code in this target and focus area:
 
 $ARGUMENTS
 

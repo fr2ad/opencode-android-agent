@@ -1,0 +1,123 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { observe, types, version } from '../plugins/android-review-metrics/metrics.mjs'
+
+const model = { providerID: 'opencode', id: 'deepseek-v4.1-flash-free' }
+const report = '## Review Summary\nPrivate report body\n## Critical (blocker)\nNone.\n## Major\n- first\n- second\n## Minor\nNone.'
+function project(t) {
+  const directory = mkdtempSync(join(tmpdir(), 'review-test-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const git = (...args) => execFileSync('git', args, {cwd:directory,encoding:'utf8'}).trim()
+  git('init','-q','-b','fix/ocr-crash')
+  git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','--allow-empty','--no-gpg-sign','-qm','test')
+  const location = {directory}
+  const out = join(directory, '.android-reviews')
+  const files = () => readdirSync(out).filter(f => f.endsWith('.md'))
+  const receive = observe({location, session:{get:async ({sessionID}) => ({
+    location, parentID: sessionID === 'child' ? 'lead' : undefined,
+  })}})
+  let sequence = 0
+  const send = (type, data = {}, sessionID = 'lead') => {
+    type = 'session.' + type
+    assert.ok(types.includes(type))
+    return receive({type, location, id:'evt_' + (++sequence), created:Date.UTC(2026, 8, 24, 12) + sequence * 10,
+      data:{sessionID,...data}})
+  }
+  return {out, files, send, git}
+}
+
+test('one private file per command, even when the branch and timestamp match', async t => {
+  const {out, files, send, git} = project(t)
+  for (const file of readdirSync('commands')) {
+    const command = readFileSync(join('commands',file),'utf8').replaceAll('\r\n','\n')
+    const agent = command.match(/^agent: (.+)$/m)[1]
+    const text = command.split('\n---\n')[1].trim()
+    assert.ok(text.startsWith('Android review request.'))
+    await send('inbox.enqueued',{item:{type:'user',payload:{text}}})
+    await send('execution.started')
+    await send('step.started',{agent,model})
+    await send('execution.succeeded')
+  }
+  assert.equal(files().length,4)
+  for (const file of files()) assert.match(file, /^\d{4}-\d\d-\d\dT.*_fix-ocr-crash_android-.*\.md$/)
+  assert.equal(git('status','--porcelain','-uall'),'')
+  assert.equal(readFileSync(join(out,'.gitignore'),'utf8'),'*\n')
+})
+
+test('child activity rolls up once and a publication follow-up adds no file', async t => {
+  const {out, files, send} = project(t)
+  await send('execution.started')
+  await send('step.started',{agent:'review-orchestrator',model:{...model,id:'nemotron-3-ultra-free'}})
+  await send('step.started',{agent:'review-performance',model},'child')
+  await send('tool.called',{input:{command:'SECRET'}},'child')
+  await send('tool.failed',{},'child')
+  await send('retry.scheduled',{},'child')
+  await send('step.ended',{tokens:{input:80,output:25,cache:{read:70},reasoning:3}},'child')
+  await send('execution.succeeded',{},'child')
+  for (const id of ['a','b']) {
+    await send('tool.input.started',{name:'read', id})
+    await send('tool.called',{id,input:{path:'SECRET'}})
+  }
+  await send('text.ended',{text:report})
+  await send('step.ended',{tokens:{input:10,output:30,cache:{read:5},reasoning:2}})
+  await send('execution.succeeded')
+  await send('execution.started')
+  await send('step.started',{agent:'review-orchestrator',model})
+  await send('text.ended',{text:'Posted comment'})
+  await send('execution.succeeded')
+  assert.equal(files().length,1)
+  const md = readFileSync(join(out,files()[0]),'utf8')
+  assert.match(version, /^v\d+\.\d+\.\d+$/)
+  assert.ok(md.includes('| Android review version | ' + version + ' |'))
+  assert.match(md,/review-performance .* 1 \| 1 \| 1 \| 1 \| 80 \| 70 \| 25 \| 3/)
+  assert.match(md,/0 \/ 2 \/ 0/)
+  assert.match(md,/reads \| 1 \/ 2/)
+  assert.match(md,/Total .* 2 \| 3 \| 1 \| 1 \| 90 \| 75 \| 55 \| 5/)
+  assert.doesNotMatch(md,/SECRET|Private report body/)
+})
+
+test('detached HEAD, missing usage and interrupted runs remain identifiable', async t => {
+  const {out, files, send, git} = project(t)
+  git('switch','--detach','-q')
+  for (let i=0; i<2; i++) {
+    await send('inbox.enqueued',{item:{payload:{text:'Android review request.'}}})
+    await send('step.started',{agent:'android-reviewer',model})
+    await send('execution.interrupted')
+  }
+  assert.equal(files().length,2)
+  assert.ok(files()[0].includes('detached-' + git('rev-parse','HEAD').slice(0,12)))
+  const md = readFileSync(join(out,files()[0]),'utf8')
+  assert.match(md,/interrupted/)
+  assert.match(md,/n\/a/)
+})
+
+test('refuse a redirected output directory', async t => {
+  const {out, send} = project(t)
+  const target = out + '-other'
+  mkdirSync(target)
+  try {
+    symlinkSync(target, out, process.platform === 'win32' ? 'junction' : 'dir')
+  } catch (error) {
+    if (error.code === 'EPERM') return t.skip('Host disallows creating symlinks')
+    throw error
+  }
+  await send('step.started',{agent:'android-reviewer',model})
+  await send('text.ended',{text:report})
+  await assert.rejects(send('execution.succeeded'), /Unsafe|EEXIST/)
+  assert.deepEqual(readdirSync(target), [])
+})
+
+test('preserve existing ignore rules and refuse unprotected output', async t => {
+  const {out, send} = project(t)
+  mkdirSync(out)
+  writeFileSync(join(out,'.gitignore'),'!*.md')
+  await send('step.started',{agent:'android-reviewer',model})
+  await send('text.ended',{text:report})
+  await assert.rejects(send('execution.succeeded'), /must ignore/)
+  assert.deepEqual(readdirSync(out), ['.gitignore'])
+  assert.equal(readFileSync(join(out,'.gitignore'),'utf8'),'!*.md')
+})

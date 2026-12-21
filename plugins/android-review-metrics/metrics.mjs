@@ -1,0 +1,181 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { createHash } from 'node:crypto'
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+
+export const version = 'v0.1.0'
+const git = promisify(execFile)
+const reviews = new Map([
+  ['android-reviewer', 'android-review'],
+  ['review-orchestrator', 'android-deep-review'],
+  ['review-performance', 'android-performance'],
+  ['android-release-reviewer', 'android-release-review'],
+])
+const outcomes = ['succeeded', 'failed', 'interrupted']
+export const types = [
+  'session.deleted', 'session.inbox.enqueued', 'session.execution.started',
+  'session.step.started', 'session.step.ended', 'session.step.failed', 'session.text.ended',
+  'session.tool.input.started', 'session.tool.called', 'session.tool.failed', 'session.retry.scheduled',
+  ...outcomes.map(value => 'session.execution.' + value),
+]
+
+async function checkout(directory) {
+  async function run(...args) {
+    const { stdout } = await git('git', ['--no-optional-locks', ...args], { cwd: directory, timeout: 5000 })
+    return stdout.trim()
+  }
+  const root = await run('rev-parse', '--show-toplevel')
+  const head = await run('rev-parse', '--verify', 'HEAD').catch(() => 'unborn')
+  const branch = await run('symbolic-ref', '--quiet', '--short', 'HEAD').catch(() => 'detached-' + head.slice(0, 12))
+  return { root, head, branch }
+}
+
+const slug = value => value.replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(0, 80) || 'unknown'
+const safe = value => String(value).replace(/[|\r\n<>\x60]/g, '-')
+const hash = value => createHash('sha256').update(value).digest('hex').slice(0, 16)
+
+function findings(text) {
+  if (!/^## Review Summary\s*$/mi.test(text)) return null
+  return ['Critical', 'Major', 'Minor'].map(name => {
+    const section = text.split(/^## /m).find(part => part.startsWith(name))
+    if (!section) return 'n/a'
+    const count = section.match(/^[-*+]\s+/gm)?.length
+    return count ?? (/^None\.?\s*$/mi.test(section) ? 0 : 'n/a')
+  })
+}
+
+async function save(run, end, outcome) {
+  const { root, branch, head } = run.repo
+  const dir = join(root, '.android-reviews')
+  await mkdir(dir, { recursive: true, mode: 0o700 })
+  if (!(await lstat(dir)).isDirectory()) throw Error('Unsafe .android-reviews directory')
+  const ignore = join(dir, '.gitignore')
+  try {
+    await writeFile(ignore, '*\n', { flag: 'wx' })
+  } catch (e) {
+    if (e.code !== 'EEXIST' || !(await lstat(ignore)).isFile() || (await readFile(ignore, 'utf8')).trim() !== '*')
+      throw Error('Existing .android-reviews/.gitignore must ignore all local reports')
+  }
+
+  const date = new Date(end)
+  const local = new Date(end - date.getTimezoneOffset() * 60000).toISOString()
+  const file = [local.slice(0, 19).replaceAll(':', '-'), slug(branch), run.command, hash(run.id)].join('_') + '.md'
+  const lines = [
+    '# Android review performance', '',
+    '| Review | Value |', '|---|---|',
+    '| Android review version | ' + version + ' |',
+    '| Command | /' + run.command + ' |',
+    '| Checkout branch | ' + safe(branch) + ' |',
+    '| Checkout HEAD at start | ' + head + ' |',
+    '| Finished (UTC) | ' + date.toISOString() + ' |',
+    '| Observed duration | ' + ((end - run.start) / 1000).toFixed(2) + ' s |',
+    '| Execution | ' + outcome + ' |',
+    '| Findings (critical / major / minor) | ' + (run.counts?.join(' / ') ?? 'n/a') + ' |',
+    '| Repeated read requests / reads | ' + (run.reads - run.uniqueReads.size) + ' / ' + run.reads + ' |',
+    '', '## Observed agent activity', '',
+    '| Agent | Model | Steps | Calls | Tool errors | Retries | Input | Cached reads | Output | Reasoning |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+  ]
+  const rows = [...run.rows.values()]
+  const total = {agent: 'Total', model: '—', steps: 0, calls: 0, errors: 0, retries: 0,
+    tokens: [0,0,0,0], measured: 0}
+  for (const row of rows) {
+    for (const k of ['steps', 'calls', 'errors', 'retries', 'measured']) total[k] += row[k]
+    row.tokens.forEach((value,i) => { total.tokens[i] += value })
+  }
+  for (const row of [...rows, total]) {
+    lines.push('| ' + [safe(row.agent), safe(row.model), row.steps, row.calls, row.errors, row.retries,
+      ...row.tokens.map(n => row.measured === row.steps ? n : 'n/a')].join(' | ') + ' |')
+  }
+  lines.push('', 'Token columns cover observed model steps only. Missing usage is marked n/a.',
+    'Repeated reads count identical read arguments across agents except the independent supervisor. Results may differ.',
+    'Execution status describes the session. It does not certify coverage or finding accuracy.', '')
+  try {
+    await writeFile(join(dir, file), lines.join('\n'), {flag: 'wx', mode: 0o600})
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e
+  }
+}
+
+// Each location receives the whole server stream. Only the owning location writes.
+export function observe(ctx) {
+  const active = new Map()
+  const pending = new Map()
+  const current = new Map()
+  const here = location => location && resolve(location.directory) === resolve(ctx.location.directory)
+    && location.workspaceID === ctx.location.workspaceID
+  return async ({ type, data, created, location, id }) => {
+    if (location && !here(location)) return
+    const sid = data.sessionID
+    if (type === 'session.inbox.enqueued') {
+      const text = data.item?.payload?.text
+      if (typeof text === 'string' && text.trimStart().startsWith('Android review request.'))
+        pending.set(sid, { start: created, id, invoked: true })
+      return
+    }
+    if (type === 'session.execution.started' && !pending.has(sid)) pending.set(sid, { start: created, id })
+    let run = active.get(sid)
+    if (type === 'session.step.started') {
+      if (!run) {
+        if (!reviews.has(data.agent) && !data.agent.startsWith('review-')) return
+        const info = await ctx.session.get({ sessionID: sid })
+        if (!here(info.location)) return
+        if (info.parentID) {
+          run = active.get(info.parentID)
+          if (!run) return
+        } else {
+          const command = reviews.get(data.agent)
+          if (!command) return
+          run = { ...(pending.get(sid) ?? {start: created, id}), lead: sid, command,
+            repo: await checkout(info.location.directory), rows: new Map(), reads: 0,
+            uniqueReads: new Set(), readCalls: new Set() }
+        }
+        active.set(sid, run)
+      }
+      const model = data.model.providerID + '/' + data.model.id + (data.model.variant ? '#' + data.model.variant : '')
+      const key = data.agent + ':' + model
+      if (!run.rows.has(key)) run.rows.set(key, {agent: data.agent, model, steps: 0, calls: 0,
+        errors: 0, retries: 0, tokens: [0,0,0,0], measured: 0})
+      const row = run.rows.get(key)
+      row.steps++
+      current.set(sid, row)
+      return
+    }
+    const outcome = type.split('.')[2]
+    if (type === 'session.deleted' || (type.startsWith('session.execution.') && outcomes.includes(outcome))) {
+      pending.delete(sid)
+      active.delete(sid)
+      current.delete(sid)
+      if (run?.lead === sid) {
+        for (const [child, owner] of active) if (owner === run) {
+          current.delete(child)
+          active.delete(child)
+        }
+        if (type !== 'session.deleted' && (run.counts || run.invoked)) await save(run, created, outcome)
+      }
+      return
+    }
+    const row = current.get(sid)
+    if (!row) return
+    if (type === 'session.text.ended' && sid === run.lead) run.counts = findings(data.text) ?? run.counts
+    if (type === 'session.tool.input.started' && data.name === 'read') run.readCalls.add(data.id)
+    if (type === 'session.tool.called') {
+      row.calls++
+      if (run.readCalls.delete(data.id) && row.agent !== 'review-supervisor') {
+        run.reads++
+        run.uniqueReads.add(hash(JSON.stringify(data.input)))
+      }
+    }
+    if (type === 'session.tool.failed') row.errors++
+    if (type === 'session.retry.scheduled') row.retries++
+    if (type === 'session.step.ended' || type === 'session.step.failed') {
+      const usage = data.tokens
+      const values = [usage?.input, usage?.cache?.read, usage?.output, usage?.reasoning]
+      if (values.every(Number.isFinite)) {
+        row.measured++
+        values.forEach((value, i) => { row.tokens[i] += value })
+      }
+    }
+  }
+}
