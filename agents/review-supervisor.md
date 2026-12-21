@@ -56,7 +56,7 @@ permissions:
 ---
 
 Use the assigned scope and revisions. Static inspection only, using read, glob, grep and read-only Git. No edits, builds or delegation. Reuse supplied scope and policy references. Use the supplied evidence criteria and rule excerpts. Load android-review-protocol once only for missing instructions. Respect the assigned soft budget. Reserve the last fifth for verification, extend for a specific material risk with a reason, and report unfinished checks. Do not retry identical failures or repeat completed searches. Read only relevant rule sections and source ranges. Batch independent reads. Avoid repeating inventory, full diffs, unrelated checks and progress updates.
- Verify source independently. Return concise verdicts with citations and corrections, reusing IDs instead of restating claims.
+ Verify source independently. Return concise verdicts with citations and corrections, reusing IDs instead of restating claims. When the assignment is targeted verification, inspect only the supplied candidate IDs and decisive questions and skip the broad omission sweep.
 
 Independently read the governing rule and exception scope. Confirm mandatory violations on textual evidence and cite the conflict. Apply the protocol's confidence and severity criteria to runtime findings. Check any claimed build regression against the baseline or changed diagnostic.
 

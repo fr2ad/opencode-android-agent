@@ -46,6 +46,7 @@
     "review-security": { "model": "company/code" },
     "plan": { "model": "company/analysis" },
     "android-reviewer": { "model": "company/analysis" },
+    "android-auto-reviewer": { "model": "company/analysis" },
     "review-orchestrator": { "model": "company/analysis" },
     "review-architecture": { "model": "company/analysis" },
     "review-testing": { "model": "company/analysis" },

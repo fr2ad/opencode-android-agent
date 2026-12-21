@@ -8,7 +8,7 @@ import { performance } from 'node:perf_hooks'
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
 const cases = read('benchmarks/cases.json')
 const [id, agent = 'android-reviewer'] = process.argv.slice(2)
-const agents = ['android-reviewer', 'review-performance', 'review-orchestrator', 'android-release-reviewer']
+const agents = ['android-reviewer', 'review-performance', 'review-orchestrator', 'android-release-reviewer', 'android-auto-reviewer']
 const selected = cases.filter(([key]) => key === id || id === '--check')
 if (!selected.length || !agents.includes(agent)) throw Error('Use --check or a case ID followed by an optional review agent')
 if (new Set(cases.map(([key]) => key)).size !== 40 || cases.length !== 40) throw Error('Expected 40 unique fixtures')

@@ -72,4 +72,4 @@ permissions:
     effect: deny
 ---
 
-Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step on explicit user request, including in a follow-up message.
+Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step on explicit user request, including in a follow-up message. When invoked by android-auto-reviewer, use the supplied target, revisions and focus; return the Shared report to the lead and do not delegate or publish.

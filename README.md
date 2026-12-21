@@ -1,6 +1,6 @@
 # OpenCode Android Agent
 
-**v0.1.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
+**v0.2.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
 Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
 
@@ -11,11 +11,12 @@ Plan a feature, implement it, and check its behavior before merging. OpenCode An
 | Plan a change | `/android-plan Trace checkout state ownership and propose a migration` | Selects Plan and the analysis model. Ask for dependencies, risks and tests. |
 | Implement it | `/android-build Implement the first migration step and run the affected tests` | Selects Build and the code model. Build can edit files and request shell access. |
 | Check local changes | `/android-review` | One reviewer checks staged, unstaged and relevant untracked files. |
+| Select review depth | `/android-auto-review` | Resolves the target once, picks Fast, Standard, Deep or Release by risk and states the selection in one line. |
 | Investigate a regression | `/android-deep-review against develop` | Specialists inspect the committed diff and a supervisor verifies findings. |
 | Investigate UI jank | `/android-performance app/src/main focus on scrolling` | Traces Kotlin work and Compose rendering and suggests measurements. |
 | Check release readiness | `/android-release-review against origin/main` | Audits startup, failure paths, packaging and shrinking for shipping variants. |
 
-Plan and Build use OpenCode's built-in agents. Explore is a delegated code search role. Review commands inspect source and existing evidence without running Gradle or editing application code. The metrics plugin records review activity separately.
+Plan and Build use OpenCode's built-in agents. Explore is a delegated code search role. Review commands inspect source and existing evidence without running Gradle or editing application code. `/android-auto-review` chooses a review depth from change risk; the other review commands retain their explicit scope. The metrics plugin records review activity separately.
 
 ## Example workflow
 
@@ -52,7 +53,7 @@ gh repo clone fr2ad/opencode-android-review opencode-android-agent
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
 2. Merge the contents of `agents/`, `commands/`, `skills/` and `plugins/android-review-metrics/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
 3. Merge the engineering guidance from `AGENTS.md` and the Company provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
-4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the four review commands plus `/android-build` and `/android-plan`.
+4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `android-auto-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the five review commands plus `/android-build` and `/android-plan`.
 
 ## Local model routing
 
@@ -65,7 +66,7 @@ The [xrad-agent](https://github.com/CallMeDiegoJr/xrad-agent) role split uses [n
 | Windows variable | Deployment ID | OpenCode alias | Tasks |
 | --- | --- | --- | --- |
 | ANDROID_CODE_MODEL | developer-model | company/code | Default, Build, release, correctness, regression, Android, concurrency, performance and security |
-| ANDROID_ANALYSIS_MODEL | Confirm assistance ID | company/analysis | Plan, quick review, deep review coordination, architecture, testing and supervision |
+| ANDROID_ANALYSIS_MODEL | Confirm assistance ID | company/analysis | Plan, quick review, auto and deep review coordination, architecture, testing and supervision |
 | ANDROID_EXPLORE_MODEL | Confirm junior-assistance ID | company/lookup | Explore file and symbol lookup |
 
 The code alias retains the existing 200,000 context and 64,000 output limits. Recheck these when changing deployments. Restart the terminal and OpenCode service after changing variables. Run `opencode models` to check the aliases, then start `opencode` from the Android project. Model listing alone does not verify the deployment IDs. Test a request on each route.
@@ -78,6 +79,9 @@ Use `/android-plan Trace checkout state ownership` or `/android-build Implement 
 | --- | --- |
 | `/android-review` | Staged, unstaged and relevant untracked files |
 | `/android-review app/src/main` | Current directory snapshot under the named path |
+| `/android-auto-review` | Local changes, auto-routed by risk |
+| `/android-auto-review against develop` | Branch changes, auto-routed against the merge base |
+| `/android-auto-review depth deep focus on authentication` | Explicit depth override; it cannot lower a higher required risk depth |
 | `/android-performance` | Compose and Kotlin performance risks in local changes |
 | `/android-performance app/src/main focus on scrolling` | Current source under that path, including unchanged code |
 | `/android-performance against develop focus on Flow` | Changes since the merge base with develop through HEAD |
@@ -86,6 +90,12 @@ Use `/android-plan Trace checkout state ownership` or `/android-build Implement 
 | `/android-deep-review against main focus on authentication` | Branch changes with extra attention to authentication |
 | `/android-release-review` | Committed changes since the merge base with origin/master, falling back to local master |
 | `/android-release-review against origin/main focus on serialization` | Release checks against an explicit branch with extra attention to serialization |
+
+### Adaptive review depth
+
+`/android-auto-review` resolves the target once, assesses behavior and affected contracts, and prints a one-line `Auto review depth: ...` selection before dispatching. Fast uses one reviewer for isolated copy or display changes. Standard uses correctness, the relevant specialist and targeted supervisor verification for local state, repository behavior or coroutine lifetime. Deep adds regression and selected specialists with an independent supervisor for authentication, payments, migrations, shared contracts or security, even for a one-line edit. Release runs the dedicated release audit against a committed target with a verified base.
+
+Mixed changes preserve every applicable check, and evidence that raises risk later reroutes before dispatching only the missing roles. Explicit overrides can raise the selected depth but cannot lower a required risk depth. Release on local changes or a path snapshot never becomes a committed branch comparison; the command requests a committed target and base. Unknown behavior defaults to Standard.
 
 ### Performance checks
 
@@ -103,11 +113,11 @@ The lead prepares a [shared evidence brief](skills/android-review-context/SKILL.
 
 For a nonempty change, the deep reviewer starts with correctness and regression reviewers. They cover routine tests and adjacent concerns. A specialist joins for a distinct risk or an explicit focus. Each role sees a smaller skill list and receives only its assigned paths and policy references. The supervisor saves its first report in its OpenCode session. The parent posts a checkpoint before any follow-up so first-pass results remain available if the provider stops. Only findings marked `Needs evidence` qualify. Each original reviewer session receives its questions together, once. The same supervisor appends decisions for answered questions. Wait for the consolidated coverage report. Background tasks can continue after a CLI progress message.
 
-All four review commands automatically allow routine project inspection, including Git status, revision lookup, merge bases, comparisons and historical source searches using the [documented command forms](skills/android-review-protocol/SKILL.md#automatic-inspection). During review, agents skip unsupported shell operations. For quick and deep reviews, once you approve the report and destination, the lead uses [preapproved publication commands](skills/android-review-protocol/SKILL.md#publish-a-completed-report) to post it in the same session. GitHub uses `gh`, GitLab uses the project's helper, and curl fallback is preapproved for gp.devpod.ir and gitlab.com note endpoints. Other shell forms may require permission. Specialists retain read-only permissions. Reviewers have edit tools disabled and use existing CI reports for build and test evidence. Switch to Build for implementation. Deep reviews consume more model quota because each specialist has its own context.
+All five review commands automatically allow routine project inspection, including Git status, revision lookup, merge bases, comparisons and historical source searches using the [documented command forms](skills/android-review-protocol/SKILL.md#automatic-inspection). During review, agents skip unsupported shell operations. For quick and deep reviews, once you approve the report and destination, the lead uses [preapproved publication commands](skills/android-review-protocol/SKILL.md#publish-a-completed-report) to post it in the same session. GitHub uses `gh`, GitLab uses the project's helper, and curl fallback is preapproved for gp.devpod.ir and gitlab.com note endpoints. Other shell forms may require permission. Specialists retain read-only permissions. Reviewers have edit tools disabled and use existing CI reports for build and test evidence. Switch to Build for implementation. Deep reviews consume more model quota because each specialist has its own context.
 
 ## Local review performance records
 
-Restart OpenCode after installing the plugin. Each of the four Android review commands produces one local Markdown file when the lead execution ends. For example, a review on `fix/ocr-crash` can produce the following path under the reviewed Git root.
+Restart OpenCode after installing the plugin. Each of the five Android review commands produces one local Markdown file when the lead execution ends. For example, a review on `fix/ocr-crash` can produce the following path under the reviewed Git root.
 
 ```text
 .android-reviews/2026-12-21T11-30-00_fix-ocr-crash_android-deep-review_3e481bf7c152640d.md
@@ -127,14 +137,14 @@ In a project with `.ai/core/manifest.json`, reviewers consult the project's enab
 
 ## Roadmap and validation
 
-The [implementation plan](IMPLEMENTATION_PLAN.md) tracks phases 0–7. The current version includes the benchmark fixtures, revision-aware policy checks, shared review context and local review metrics. Adaptive routing, a separate publisher and comparative model evaluation are planned. Use the six commands above until those features ship.
+The [implementation plan](IMPLEMENTATION_PLAN.md) tracks phases 0–7. The current version includes the benchmark fixtures, revision-aware policy checks, shared review context, local review metrics and offline adaptive review routing. Live validation of the risk rules, a separate publisher and comparative model evaluation are planned. Use the seven commands above until those features ship.
 
-With Node.js 24 and Git, run `node --test tests/*.test.mjs` for offline regression checks and `node benchmarks/run.mjs --check` to validate the synthetic review cases. See [benchmark instructions](benchmarks/README.md) for local free-model testing. The offline checks do not measure model accuracy or latency.
+With Node.js 24 and Git, run `node --test tests/*.test.mjs` for offline regression and routing checks and `node benchmarks/run.mjs --check` to validate the synthetic review cases. See [benchmark instructions](benchmarks/README.md) for local free-model testing. The offline checks do not measure model accuracy or latency.
 
 ## Configuration and attribution
 
 The [shared protocol](skills/android-review-protocol/SKILL.md) defines scope and evidence requirements. [Agent prompts](agents/) define routing and responsibilities. To override a model, set the corresponding `agents.<agent-id>.model` in your local OpenCode configuration.
 
-The 37 bundled skills other than `android-review-protocol` and `android-review-context` come from [Google's Android skills](https://github.com/android/skills). Their upstream license is included in [THIRD-PARTY-ANDROID-LICENSE.txt](THIRD-PARTY-ANDROID-LICENSE.txt). Retain the embedded notices in their supporting materials.
+The 37 bundled skills other than `android-review-protocol`, `android-review-context` and `android-review-routing` come from [Google's Android skills](https://github.com/android/skills). Their upstream license is included in [THIRD-PARTY-ANDROID-LICENSE.txt](THIRD-PARTY-ANDROID-LICENSE.txt). Retain the embedded notices in their supporting materials.
 
 Keep machine-specific service settings, credentials and local provider secrets out of Git. Review any local changes to tracked configuration before pushing.

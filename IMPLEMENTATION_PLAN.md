@@ -6,18 +6,18 @@ The agent supports planning, implementation, exploration, review and release che
 
 ## Status and next steps
 
-| Phase | Status at v0.1.0 | Next decision |
+| Phase | Status | Next decision |
 | --- | --- | --- |
 | 0. Baseline | Fixtures and runner available | Establish comparable live measurements |
 | 1. Reliability | Offline policy checks pass. Recovery guidance added | Test interrupted and incomplete reviews |
 | 2. Context | Ownership and budgets defined | Measure repeated reads and missed findings |
-| 3. Adaptive review | Planned | Validate risk rules against labeled changes |
+| 3. Adaptive review | Offline routing and tests implemented | Validate risk rules against labeled changes |
 | 4. Report quality | Planned | Evaluate shorter reports and evidence labels |
 | 5. Model routing | Three roles available | Benchmark alternative assignments |
 | 6. Permissions and maintenance | Shared release guidance added | Isolate publication and test permissions |
 | 7. Rollout | Pending | Compare against baseline and publish a version |
 
-Start with a live baseline and a recovery test before comparing routing strategies. Phase 3 is the next feature. Permission hardening can proceed independently. Treat each phase as a separate, reversible change. Keep agent configuration, model choice and review scope fixed when measuring a single change.
+Start with a live baseline and a recovery test before comparing routing strategies. Phase 3 offline routing is implemented; its risk rules still need live validation. Permission hardening can proceed independently. Phase 4 is the next feature. Treat each phase as a separate, reversible change. Keep agent configuration, model choice and review scope fixed when measuring a single change.
 
 ## Phase 0 — Establish a baseline
 
@@ -59,6 +59,12 @@ Add `/android-auto-review` as an opt-in command. Resolve the target once, assess
 | Release | Production packaging, shrinking or variant configuration | Dedicated release audit against a verified branch |
 
 Escalate when evidence reveals a higher risk. A one-line change can affect authentication. For mixed changes preserve all applicable checks. Never silently replace local changes with a committed release comparison. Request a base when required.
+
+**Implemented** — `commands/android-auto-review.md` routes to `agents/android-auto-reviewer.md`, which applies `skills/android-review-routing/SKILL.md` and its checked reference `skills/android-review-routing/routing.mjs` to state the selected depth in one line and dispatch only the selected workflows. Fast uses `android-reviewer`; Standard uses correctness, the relevant specialist and targeted supervisor verification; Deep uses correctness, regression, selected specialists and independent supervision; Release delegates `android-release-reviewer` with a committed target and verified base. Mixed scopes preserve every applicable check, explicit `depth` overrides cannot lower required risk, and Release on local changes or a path snapshot requests a committed base instead of substituting a branch comparison.
+
+- [x] Add the opt-in command, routing agent, routing policy and metrics command mapping without changing the scope of explicit review commands.
+- [x] Cover clean changes, small high-risk edits, mixed scopes, missing bases and explicit overrides in `tests/routing.test.mjs`; verify high-risk changes are never silently downgraded.
+- [ ] Validate the risk rules against labeled live changes.
 
 **Exit condition** — Routing tests cover clean changes, small high-risk edits, mixed scopes, missing bases and explicit overrides. No high-risk fixture is silently downgraded.
 

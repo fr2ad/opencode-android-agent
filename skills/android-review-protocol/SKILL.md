@@ -1,6 +1,6 @@
 ---
 name: android-review-protocol
-description: Shared scope, evidence, project rules and report format for /android-review, /android-deep-review, /android-performance and /android-release-review.
+description: Shared scope, evidence, project rules and report format for /android-review, /android-deep-review, /android-performance, /android-release-review and /android-auto-review.
 ---
 
 ## Scope and project rules

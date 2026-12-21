@@ -1,4 +1,32 @@
-# Engineering Principles
+# OpenCode Android Agent
+
+Instructions for this repository. The "Shipped engineering guidance" section at the end is also merged into users' global OpenCode config (see README setup); keep that section project-agnostic.
+
+## Repository shape
+
+- This is an OpenCode 2 configuration bundle (`opencode.json`, `agents/`, `commands/`, `skills/`, `plugins/android-review-metrics/`), not an Android app. There is no Gradle build here.
+- Installation merges these directories into `~/.config/opencode` (README Setup). `opencode.json` routes every agent through the `company` provider and expects `COMPANY_BASE_URL`, `COMPANY_USER_ID`, `COMPANY_API_KEY`, `ANDROID_CODE_MODEL`, `ANDROID_ANALYSIS_MODEL` and `ANDROID_EXPLORE_MODEL`; on machines without Company, use a git-ignored `opencode.jsonc` override or replace the `company/*` routes.
+- `/android-review`, `/android-deep-review`, `/android-performance` and `/android-release-review` come from `commands/android-*.md`. `/android-plan` and `/android-build` are defined in `opencode.json`. All review agents are read-only: they never run builds/tests or edit app code; only the lead publishes a report after explicit user approval.
+- `skills/android-review-protocol` (scope, evidence, report format, canonical Git and permission strings) and `skills/android-review-context` (roles, budgets, dispatch) are project-owned. The other 35 `skills/*` come from Google's Android skills; keep their license notices and any `references/` or `scripts/` beside `SKILL.md`.
+- `plugins/android-review-metrics/server.ts` streams session events into `metrics.mjs`, which writes one private Markdown file per review under `<git-root>/.android-reviews/` (directory ignores itself). Keep `version` in `metrics.mjs` in sync with the README version.
+
+## Checks
+
+Requires Node.js 24 and Git. Run from the repository root.
+
+- Offline tests: `node --test tests/*.test.mjs`
+- One test: `node --test --test-name-pattern "<name>" tests/metrics.test.mjs`
+- Validate 40 synthetic benchmark diffs (offline): `node benchmarks/run.mjs --check`
+- Live benchmark: create git-ignored `opencode.jsonc` mirroring every shared agent/command entry and using only the approved free models listed in `benchmarks/README.md`; then `node benchmarks/run.mjs <case-id> <agent>`. Results land in git-ignored `benchmarks/results/`; never commit raw events, private code or credentials.
+
+## Contracts enforced by tests
+
+- `tests/review.test.mjs` checks that every command's `agent` is registered in `opencode.json` with a `agents/<id>.md` file marked `mode: primary|all`; every `agents/*.md` is registered; every `review-*` agent has a row in the `android-review-context` owner table and is allowed by `review-orchestrator`; non-orchestrator specialists deny `edit`, `subagent` and `shell` and include "soft budget"; each command prompt body starts with `Android review request.`; ai-core Git permission patterns and protocol commands match. `tests/metrics.test.mjs` checks command/metrics wiring and that every command body makes the plugin emit one file.
+- Update tests when intentionally changing those contracts. The metrics parser depends on `## Review Summary` and the `## Critical`, `## Major`, `## Minor` headings plus `None.`; changing report headings requires updating `metrics.mjs` and `tests/metrics.test.mjs` together.
+- Permission rules are ordered and the last matching rule wins. Keep canonical shell resource strings from `skills/android-review-protocol/SKILL.md` verbatim when editing agent permissions; adding shell permissions or editing agent frontmatter can break review tests or read-only guarantees.
+- `.gitignore` is an explicit whitelist (everything is ignored unless un-ignored). Add new tracked files/directories to it; `opencode.jsonc`, `benchmarks/results/` and `.android-reviews/` must stay untracked.
+
+# Shipped engineering guidance
 
 - Prioritize correctness over speed.
 - Prefer simple and maintainable solutions.

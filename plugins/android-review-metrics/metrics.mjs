@@ -4,10 +4,11 @@ import { createHash } from 'node:crypto'
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-export const version = 'v0.1.0'
+export const version = 'v0.2.0'
 const git = promisify(execFile)
 const reviews = new Map([
   ['android-reviewer', 'android-review'],
+  ['android-auto-reviewer', 'android-auto-review'],
   ['review-orchestrator', 'android-deep-review'],
   ['review-performance', 'android-performance'],
   ['android-release-reviewer', 'android-release-review'],

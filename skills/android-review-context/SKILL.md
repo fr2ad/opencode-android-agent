@@ -22,6 +22,7 @@ Give each child just its slice of this information. Do not send a complete trans
 | Role | Owns | Calls | Approximate response tokens |
 |---|---|---:|---:|
 | review-orchestrator | Scope, dispatch, consolidation and report | 25 | 1500 |
+| android-auto-reviewer | Target, depth routing, dispatch, consolidation and report | 30 | 1500 |
 | review-correctness | Business logic, validation, errors and routine tests | 35 | 1500 |
 | review-regression | Contract changes, external callers, persistence and upgrades | 45 | 1500 |
 | review-android | Lifecycle, state ownership, navigation and recreation | 30 | 1000 |

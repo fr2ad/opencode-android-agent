@@ -42,7 +42,7 @@ test('one private file per command, even when the branch and timestamp match', a
     await send('step.started',{agent,model})
     await send('execution.succeeded')
   }
-  assert.equal(files().length,4)
+  assert.equal(files().length,5)
   for (const file of files()) assert.match(file, /^\d{4}-\d\d-\d\dT.*_fix-ocr-crash_android-.*\.md$/)
   assert.equal(git('status','--porcelain','-uall'),'')
   assert.equal(readFileSync(join(out,'.gitignore'),'utf8'),'*\n')
