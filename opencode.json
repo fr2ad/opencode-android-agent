@@ -1,6 +1,71 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "build",
+  "providers": {
+    "company": {
+      "name": "Company Models",
+      "env": [
+        "COMPANY_API_KEY"
+      ],
+      "package": "@opencode/ai/providers/anthropic-compatible",
+      "settings": {
+        "baseURL": "{env:COMPANY_BASE_URL}"
+      },
+      "headers": {
+        "x-user-id": "{env:COMPANY_USER_ID}"
+      },
+      "models": {
+        "code": {
+          "name": "Company Code",
+          "modelID": "{env:ANDROID_CODE_MODEL}",
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          }
+        },
+        "analysis": {
+          "name": "Company Analysis",
+          "modelID": "{env:ANDROID_ANALYSIS_MODEL}"
+        },
+        "lookup": {
+          "name": "Company Lookup",
+          "modelID": "{env:ANDROID_EXPLORE_MODEL}"
+        }
+      }
+    }
+  },
+  "model": "company/code",
+  "agents": {
+    "build": { "model": "company/code" },
+    "android-release-reviewer": { "model": "company/code" },
+    "review-correctness": { "model": "company/code" },
+    "review-regression": { "model": "company/code" },
+    "review-android": { "model": "company/code" },
+    "review-concurrency": { "model": "company/code" },
+    "review-performance": { "model": "company/code" },
+    "review-security": { "model": "company/code" },
+    "plan": { "model": "company/analysis" },
+    "android-reviewer": { "model": "company/analysis" },
+    "review-orchestrator": { "model": "company/analysis" },
+    "review-architecture": { "model": "company/analysis" },
+    "review-testing": { "model": "company/analysis" },
+    "review-supervisor": { "model": "company/analysis" },
+    "explore": { "model": "company/lookup" }
+  },
+  "commands": {
+    "android-build": {
+      "agent": "build",
+      "model": "company/code",
+      "template": "$ARGUMENTS",
+      "description": "Use the configured Android build model"
+    },
+    "android-plan": {
+      "agent": "plan",
+      "model": "company/analysis",
+      "template": "$ARGUMENTS",
+      "description": "Use the configured Android plan model"
+    }
+  },
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "ask" },
     { "action": "shell", "resource": "git --no-optional-locks -c core.fsmonitor=false status --short", "effect": "allow" },

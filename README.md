@@ -1,10 +1,10 @@
 # OpenCode Android Review
 
-Global OpenCode 2 configuration for Kotlin and Android projects. Use `/android-review` for one reviewer or `/android-deep-review` for parallel specialists and independent verification. Use `/android-release-review` before merging into master. All three use the model selected in your session.
+Global OpenCode 2 configuration for Kotlin and Android projects. Use `/android-review` for one reviewer or `/android-deep-review` for parallel specialists and independent verification. Use `/android-release-review` before merging into master. Quick and deep reviews start on the analysis model. Release review uses the code model.
 
 ## Setup
 
-Install [OpenCode 2](https://opencode.ai/docs/) and Git. The configuration was checked on Windows with OpenCode 2.2.5. Connect a provider through OpenCode and select a model that supports tool calls. Keep credentials in OpenCode's credential store.
+Install [OpenCode 2](https://opencode.ai/docs/) and Git. Configure the environment variables below before starting OpenCode. All three deployments must support tool calls.
 
 For a fresh installation, run these commands in PowerShell. The directory check stops installation if you already have a configuration.
 
@@ -24,8 +24,26 @@ git clone https://github.com/fr2ad/opencode-android-review.git opencode-android-
 
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
 2. Merge the contents of `agents/`, `commands/` and `skills/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
-3. Merge the engineering guidance from `AGENTS.md` and the ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
-4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `review-orchestrator` and nine review subagents. Type `/android-` in the command picker to verify all three commands.
+3. Merge the engineering guidance from `AGENTS.md` and the Company provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
+4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `review-orchestrator` and nine review subagents. Type `/android-` in the command picker to verify the three review commands plus `/android-build` and `/android-plan`.
+
+## Local model routing
+
+The [xrad-agent](https://github.com/CallMeDiegoJr/xrad-agent) role split uses [native environment substitution](https://opencode.ai/docs/config/#env-vars) in `opencode.json`. A regular `opencode` launch uses these routes.
+
+1. In Windows user environment variables on the managed environment, set `COMPANY_BASE_URL` to the approved API base including `/v1`, `COMPANY_USER_ID` to the required `x-user-id` header value and `COMPANY_API_KEY` through your company's credential mechanism. Prefer an approved HTTPS endpoint. The provider's `env` array contains a variable name only. Remove any literal credential from your existing configuration.
+2. Set the three variables below to exact Company deployment IDs without the `company/` prefix. Only the developer ID is confirmed. Verify the others with the provider administrator. Missing environment variables expand to empty strings.
+3. On machines without Company access, replace the default, agent and command model references with available provider/model IDs and remove the Company provider block.
+
+| Windows variable | Deployment ID | OpenCode alias | Tasks |
+| --- | --- | --- | --- |
+| ANDROID_CODE_MODEL | developer-model | company/code | Default, Build, release, correctness, regression, Android, concurrency, performance and security |
+| ANDROID_ANALYSIS_MODEL | Confirm assistance ID | company/analysis | Plan, quick review, deep review coordination, architecture, testing and supervision |
+| ANDROID_EXPLORE_MODEL | Confirm junior-assistance ID | company/lookup | Explore file and symbol lookup |
+
+The code alias retains the existing 200,000 context and 64,000 output limits. Recheck these when changing deployments. Restart the terminal and OpenCode service after changing variables. Run `opencode models` to check the aliases, then start `opencode` from the Android project. Model listing alone does not verify the deployment IDs. Test a request on each route.
+
+Use `/android-plan Trace checkout state ownership` or `/android-build Implement the agreed change` to select both the agent and its model. Manual agent switches can retain the session model. Explore uses its assignment when delegated work.
 
 ## Review a change
 
