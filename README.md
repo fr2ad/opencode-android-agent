@@ -1,6 +1,6 @@
 # OpenCode Android Agent
 
-**v0.2.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
+**v0.3.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
 Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
 
@@ -11,6 +11,7 @@ Plan a feature, implement it, and check its behavior before merging. OpenCode An
 | Plan a change | `/android-plan Trace checkout state ownership and propose a migration` | Selects Plan and the analysis model. Ask for dependencies, risks and tests. |
 | Implement it | `/android-build Implement the first migration step and run the affected tests` | Selects Build and the code model. Build can edit files and request shell access. |
 | Check local changes | `/android-review` | One reviewer checks staged, unstaged and relevant untracked files. |
+| Schedule a review | `/android-schedule /android-review MR !234 at 10 pm` | Creates a one-off or recurring scheduled review in the current session. |
 | Select review depth | `/android-auto-review` | Resolves the target once, picks Fast, Standard, Deep or Release by risk and states the selection in one line. |
 | Investigate a regression | `/android-deep-review against develop` | Specialists inspect the committed diff and a supervisor verifies findings. |
 | Investigate UI jank | `/android-performance app/src/main focus on scrolling` | Traces Kotlin work and Compose rendering and suggests measurements. |
@@ -53,7 +54,7 @@ gh repo clone fr2ad/opencode-android-agent opencode-android-agent
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
 2. Merge the contents of `agents/`, `commands/`, `skills/` and `plugins/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
 3. Merge the engineering guidance from `AGENTS.md` and the local provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
-4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `android-auto-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the five review commands plus `/android-build` and `/android-plan`.
+4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `android-auto-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the five review commands plus `/android-build`, `/android-plan` and `/android-schedule`.
 
 ### Offline installation
 
@@ -171,6 +172,20 @@ The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a m
 
 Mixed changes preserve every applicable check, and evidence that raises risk later reroutes before dispatching only the missing roles. Explicit overrides can raise the selected depth but cannot lower a required risk depth. Release on local changes or a path snapshot never becomes a committed branch comparison; the command requests a committed target and base. Unknown behavior defaults to Standard.
 
+### Scheduled reviews
+
+`opencode.json` enables OpenCode's native schedules with `experimental.schedules`. The `android-scheduling` skill teaches the review agents to use the native `opencode.schedule_create`, `schedule_list`, `schedule_pause`, `schedule_resume` and `schedule_delete` tools, and the built-in `/schedule` command remains available.
+
+Schedules belong to the current session and wake it later with its active agent. The review commands select their agents, so you can tell the active review agent to run later, or use the convenience command:
+
+```text
+/android-schedule /android-review MR !234 at 10 pm
+/android-schedule android-deep-review against develop tomorrow at 9 am
+/android-schedule android-auto-review depth deep focus on authentication every day at 10 pm
+```
+
+The scheduled prompt is self-contained and preserves the review command, target, focus and any depth override. "At 10 pm" resolves to the next future 22:00 in the configured or server-local timezone; after 10 pm it schedules the next day. Supported forms include one-off `at <time>`, `tomorrow at <time>`, `in <duration>` and recurring `every <duration>` or `daily at <time>`. Ask the agent to list, pause, resume or delete schedules using their IDs. Schedules fire only while the OpenCode server is running.
+
 ### Performance checks
 
 `/android-performance` runs `review-performance` directly on `company/code`. It traces work from Kotlin producers to Compose rendering, reports reachable costs and suggests a metric for each proposed fix. This static review does not run benchmarks or publish results. For independent verification use `/android-deep-review against develop focus on performance` with the appropriate base branch.
@@ -211,7 +226,7 @@ In a project with `.ai/core/manifest.json`, reviewers consult the project's enab
 
 ## Roadmap and validation
 
-The [implementation plan](IMPLEMENTATION_PLAN.md) tracks phases 0–7. The current version includes the benchmark fixtures, revision-aware policy checks, shared review context, local review metrics and offline adaptive review routing. Live validation of the risk rules, a separate publisher and comparative model evaluation are planned. Use the seven commands above until those features ship.
+The [implementation plan](IMPLEMENTATION_PLAN.md) tracks phases 0–7. The current version includes the benchmark fixtures, revision-aware policy checks, shared review context, local review metrics and offline adaptive review routing. Live validation of the risk rules, a separate publisher and comparative model evaluation are planned. Use the eight commands above until those features ship.
 
 With Node.js 24 and Git, run `node --test tests/*.test.mjs` for offline regression and routing checks and `node benchmarks/run.mjs --check` to validate the synthetic review cases. See [benchmark instructions](benchmarks/README.md) for local free-model testing. The offline checks do not measure model accuracy or latency.
 
@@ -219,6 +234,6 @@ With Node.js 24 and Git, run `node --test tests/*.test.mjs` for offline regressi
 
 The [shared protocol](skills/android-review-protocol/SKILL.md) defines scope and evidence requirements. [Agent prompts](agents/) define routing and responsibilities. To override a model, set the corresponding `agents.<agent-id>.model` in your local OpenCode configuration.
 
-The 37 bundled skills other than `android-review-protocol`, `android-review-context` and `android-review-routing` come from [Google's Android skills](https://github.com/android/skills). Their upstream license is included in [THIRD-PARTY-ANDROID-LICENSE.txt](THIRD-PARTY-ANDROID-LICENSE.txt). Retain the embedded notices in their supporting materials.
+The 37 bundled skills other than `android-review-protocol`, `android-review-context`, `android-review-routing` and `android-scheduling` come from [Google's Android skills](https://github.com/android/skills). Their upstream license is included in [THIRD-PARTY-ANDROID-LICENSE.txt](THIRD-PARTY-ANDROID-LICENSE.txt). Retain the embedded notices in their supporting materials.
 
 Keep machine-specific service settings, credentials and local provider secrets out of Git. Review any local changes to tracked configuration before pushing.

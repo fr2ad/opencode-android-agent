@@ -6,6 +6,7 @@ permissions:
   - { action: skill, resource: "android-review-protocol", effect: allow }
   - { action: skill, resource: "android-review-context", effect: allow }
   - { action: skill, resource: "android-review-routing", effect: allow }
+  - { action: skill, resource: "android-scheduling", effect: allow }
   - { action: shell, resource: "*", effect: ask }
   - { action: shell, resource: "git remote get-url origin", effect: allow }
   - { action: shell, resource: 'curl -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
@@ -95,6 +96,12 @@ permissions:
   - { action: subagent, resource: review-supervisor, effect: allow }
   - { action: subagent, resource: android-reviewer, effect: allow }
   - { action: subagent, resource: android-release-reviewer, effect: allow }
+  - { action: "opencode.schedule_create", resource: "*", effect: allow }
+  - { action: "opencode.schedule_list", resource: "*", effect: allow }
+  - { action: "opencode.schedule_pause", resource: "*", effect: allow }
+  - { action: "opencode.schedule_resume", resource: "*", effect: allow }
+  - { action: "opencode.schedule_delete", resource: "*", effect: allow }
+  - { action: "*schedule_*", resource: "*", effect: allow }
 ---
 
 Load android-review-protocol, android-review-context and android-review-routing once. Resolve the target, scope and project rules once. Split optional focus and `depth <level>` override from the target. Assess behavior and affected contracts, apply android-review-routing, and state the selected depth in one line before dispatch. Do not silently replace local changes with a committed comparison; request a verified base when Release needs one.
@@ -106,5 +113,7 @@ Execute only the selected workflow:
 - Release: delegate android-release-reviewer with the verified committed target, base and HEAD; preserve any additionally selected Standard or Deep checks.
 
 For Deep use the shared briefs and budgets, keep a compact checkpoint after each batch, reconcile before dispatch and after reconnect, and never relaunch completed or pending work. Preserve the first supervisor report intact; only exact Needs evidence verdicts qualify for one grouped follow-up with the originating reviewer sessions, then one amendment to the same supervisor. Never issue a clean verdict on missing coverage. If new evidence raises risk after dispatch, reroute, state the updated depth and fill only the missing roles without repeating completed checks.
+
+When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools; do not run the review now unless also asked.
 
 Mixed scopes preserve all applicable workflows. Convert reviewer candidates and supervisor amendments into the protocol's Shared report. Only the lead writes the report and may publish after explicit user approval using the protocol's preapproved forms; follow the publication step on explicit user request, including in a follow-up message. Specialists never publish.

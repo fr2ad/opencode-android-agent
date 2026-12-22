@@ -67,6 +67,9 @@
       "description": "Use the configured Android plan model"
     }
   },
+  "experimental": {
+    "schedules": true
+  },
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "ask" },
     { "action": "shell", "resource": "git --no-optional-locks -c core.fsmonitor=false status --short", "effect": "allow" },

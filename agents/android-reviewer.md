@@ -2,6 +2,7 @@
 description: Reviews Android and Kotlin diffs or files for regressions.
 mode: all
 permissions:
+  - { action: skill, resource: "android-scheduling", effect: allow }
   - { action: shell, resource: "*", effect: ask }
   - { action: shell, resource: "git remote get-url origin", effect: allow }
   - { action: shell, resource: 'curl -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
@@ -70,6 +71,12 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  - { action: "opencode.schedule_create", resource: "*", effect: allow }
+  - { action: "opencode.schedule_list", resource: "*", effect: allow }
+  - { action: "opencode.schedule_pause", resource: "*", effect: allow }
+  - { action: "opencode.schedule_resume", resource: "*", effect: allow }
+  - { action: "opencode.schedule_delete", resource: "*", effect: allow }
+  - { action: "*schedule_*", resource: "*", effect: allow }
 ---
 
-Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step on explicit user request, including in a follow-up message. When invoked by android-auto-reviewer, use the supplied target, revisions and focus; return the Shared report to the lead and do not delegate or publish.
+Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step on explicit user request, including in a follow-up message. When invoked by android-auto-reviewer, use the supplied target, revisions and focus; return the Shared report to the lead and do not delegate or publish. When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools; do not run the review now unless also asked.

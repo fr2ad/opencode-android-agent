@@ -5,6 +5,7 @@ permissions:
   - { action: skill, resource: "*", effect: deny }
   - { action: skill, resource: "android-review-protocol", effect: allow }
   - { action: skill, resource: "android-review-context", effect: allow }
+  - { action: skill, resource: "android-scheduling", effect: allow }
   - { action: shell, resource: "*", effect: ask }
   - { action: shell, resource: "git remote get-url origin", effect: allow }
   - { action: shell, resource: 'curl -g -sS --fail-with-body -X POST -H "PRIVATE-TOKEN: *" --data-urlencode "body@*android-review-report-*.md" -w "\nHTTP_CODE:%{http_code}" "https://gp.devpod.ir/api/v4/projects/*/merge_requests/*/notes"', effect: allow }
@@ -92,9 +93,15 @@ permissions:
   - { action: subagent, resource: review-architecture, effect: allow }
   - { action: subagent, resource: review-testing, effect: allow }
   - { action: subagent, resource: review-supervisor, effect: allow }
+  - { action: "opencode.schedule_create", resource: "*", effect: allow }
+  - { action: "opencode.schedule_list", resource: "*", effect: allow }
+  - { action: "opencode.schedule_pause", resource: "*", effect: allow }
+  - { action: "opencode.schedule_resume", resource: "*", effect: allow }
+  - { action: "opencode.schedule_delete", resource: "*", effect: allow }
+  - { action: "*schedule_*", resource: "*", effect: allow }
 ---
 
-Load android-review-protocol once. Coordinate the read-only deep review with the session model and wait for completed child reports.
+Load android-review-protocol once. Coordinate the read-only deep review with the session model and wait for completed child reports. When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools instead of starting the review now.
 
 ## Scope and dispatch
 

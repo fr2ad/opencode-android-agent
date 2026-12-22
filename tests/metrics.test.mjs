@@ -32,7 +32,11 @@ function project(t) {
 
 test('one private file per command, even when the branch and timestamp match', async t => {
   const {out, files, send, git} = project(t)
-  for (const file of readdirSync('commands')) {
+  const reviewCommands = [
+    'android-review.md', 'android-deep-review.md', 'android-performance.md',
+    'android-release-review.md', 'android-auto-review.md',
+  ]
+  for (const file of reviewCommands) {
     const command = readFileSync(join('commands',file),'utf8').replaceAll('\r\n','\n')
     const agent = command.match(/^agent: (.+)$/m)[1]
     const text = command.split('\n---\n')[1].trim()
@@ -42,7 +46,7 @@ test('one private file per command, even when the branch and timestamp match', a
     await send('step.started',{agent,model})
     await send('execution.succeeded')
   }
-  assert.equal(files().length,5)
+  assert.equal(files().length,reviewCommands.length)
   for (const file of files()) assert.match(file, /^\d{4}-\d\d-\d\dT.*_fix-ocr-crash_android-.*\.md$/)
   assert.equal(git('status','--porcelain','-uall'),'')
   assert.equal(readFileSync(join(out,'.gitignore'),'utf8'),'*\n')

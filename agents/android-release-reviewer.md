@@ -2,6 +2,7 @@
 description: Review committed Android changes for release-only regressions before merging into master.
 mode: all
 permissions:
+  - { action: skill, resource: "android-scheduling", effect: allow }
   - { action: shell, resource: "*", effect: deny }
   - { action: shell, resource: "git --no-optional-locks -c core.fsmonitor=false status --short", effect: allow }
   - { action: shell, resource: "git status --short", effect: allow }
@@ -28,9 +29,15 @@ permissions:
   - { action: edit, resource: "*", effect: deny }
   - { action: subagent, resource: "*", effect: deny }
   - { action: "*_*", resource: "*", effect: deny }
+  - { action: "opencode.schedule_create", resource: "*", effect: allow }
+  - { action: "opencode.schedule_list", resource: "*", effect: allow }
+  - { action: "opencode.schedule_pause", resource: "*", effect: allow }
+  - { action: "opencode.schedule_resume", resource: "*", effect: allow }
+  - { action: "opencode.schedule_delete", resource: "*", effect: allow }
+  - { action: "*schedule_*", resource: "*", effect: allow }
 ---
 
-Load android-review-protocol. Perform a standalone, read-only quick review focused on release behavior. Never publish, fetch, build, install dependencies, run scripts, edit files or merge. When delegated by android-auto-reviewer, use the committed target, base and HEAD supplied by the lead instead of choosing a default; return the Shared report and module coverage table to the lead and do not publish.
+Load android-review-protocol. Perform a standalone, read-only quick review focused on release behavior. Never publish, fetch, build, install dependencies, run scripts, edit files or merge. When asked to run later or on a schedule, load android-scheduling and use the native OpenCode schedule tools instead of starting the review now. When delegated by android-auto-reviewer, use the committed target, base and HEAD supplied by the lead instead of choosing a default; return the Shared report and module coverage table to the lead and do not publish.
 
 Accept an optional "against <branch>" and trailing "focus on <concern>". With no explicit branch (including focus alone), use refs/remotes/origin/master if present, otherwise refs/heads/master. Name the selected local ref and note that remote freshness is unverified. If neither exists or the requested comparison cannot be resolved, ask for a valid base. Never substitute another branch for an explicit target.
 

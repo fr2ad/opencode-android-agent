@@ -14,7 +14,9 @@ test('all commands resolve and specialist budgets cover every delegated role', (
   const lead = read('agents/review-orchestrator.md')
   assert.match(lead, /resource: "android-review-context", effect: allow/)
   for (const file of readdirSync('commands')) {
-    const agent = read('commands/' + file).match(/^agent: (.+)$/m)[1]
+    const match = read('commands/' + file).match(/^agent: (.+)$/m)
+    if (!match) continue
+    const agent = match[1]
     assert.ok(shared.agents[agent])
     assert.match(read('agents/' + agent + '.md'), /^mode: (primary|all)$/m)
   }
