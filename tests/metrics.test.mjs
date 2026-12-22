@@ -182,3 +182,28 @@ test('track identical searches per specialist without storing arguments', async 
   assert.ok(md.includes('2 / 40 | 0 |'))
   assert.doesNotMatch(md,/SECRET/)
 })
+
+test('retain atomic recovery metadata across interruption without leaking review evidence', async t => {
+  const {out, send, files} = project(t)
+  const snapshots = () => readdirSync(out).filter(f => f.endsWith('.json'))
+  for (const [status, coverage] of [['interrupted','BLOCKED'],['succeeded','PARTIAL'],['succeeded','COMPLETED']]) {
+    const before = existsSync(out) ? snapshots() : []
+    await send('inbox.enqueued',{item:{payload:{text:'Android review request. SECRET'}}})
+    await send('step.started',{agent:'android-auto-reviewer',model})
+    const file = join(out,snapshots().find(f => !before.includes(f)))
+    await send('step.started',{agent:'review-regression',model},'child')
+    await send('execution.succeeded',{},'child')
+    const snapshot = () => JSON.parse(readFileSync(file,'utf8'))
+    assert.equal(snapshot().executions[1].status,'succeeded')
+    await send('text.ended',{text:report.replace('Private','Coverage: ' + coverage + '\nPrivate')})
+    await send('execution.' + status)
+    assert.equal(existsSync(file),coverage !== 'COMPLETED')
+    if (existsSync(file)) {
+      assert.equal(snapshot().outcome,status)
+      assert.equal(snapshot().coverage,coverage)
+      assert.doesNotMatch(readFileSync(file,'utf8'),/SECRET|Private|child/)
+    }
+    assert.ok(files().some(f => readFileSync(join(out,f),'utf8').includes('Reported coverage | ' + coverage)))
+    assert.equal(readdirSync(out).some(f => f.endsWith('.tmp')),false)
+  }
+})

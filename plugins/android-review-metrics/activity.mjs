@@ -86,5 +86,8 @@ export function activity(start, lead) {
       ...failures.map(row => '| ' + row.join(' | ') + ' |'))
     return lines
   }
-  return { record, report }
+  function snapshot() {
+    return history.map(({agent, start, end, status, calls}) => ({agent, start, end, status, calls}))
+  }
+  return { record, report, snapshot }
 }

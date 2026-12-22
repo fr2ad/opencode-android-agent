@@ -1,6 +1,6 @@
 # OpenCode Android Agent
 
-**v0.6.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
+**v0.7.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
 Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
 
@@ -169,6 +169,8 @@ The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a m
 
 ### Automatic GitLab merge request reporting
 
+Only COMPLETED static coverage is eligible for publication. PARTIAL and BLOCKED reports stay in the session. Missing mandatory verification, revision drift or uncertain prior delivery prevent posting.
+
 For a GitLab merge request review the lead posts the verified Shared report to that merge request automatically, without waiting for approval, and returns the note link or exact failure. This applies when the request names an MR such as `MR !234` or `!234`, MR metadata is attached, or project guidance identifies the reviewed target as that MR. The lead checks existing notes to avoid duplicates for the same reviewed SHA, excludes `.android-reviews`, and never guesses an IID or destination.
 
 Non-MR reviews (local changes, branch/commit/path comparisons and GitHub PRs) still require explicit approval before publication. `/android-performance` and `/android-release-review` remain read-only and do not publish.
@@ -222,6 +224,12 @@ Restart OpenCode after installing the plugin. Each of the five Android review co
 The filename uses local completion time, the reviewed MR identifier such as `mr-494` when the review request names one, otherwise a filesystem-safe branch name, the command and a unique suffix. A detached checkout uses a short commit ID. The record identifies the checkout branch and HEAD at review start, which can differ from an explicitly reviewed historical commit or MR source branch. Compare matching targets and review types.
 
 Temporary review artifacts are removed after the review finishes, including report drafts and project-root MR helper caches such as `.mr<iid>.json`, `.mr<iid>-pipelines.json`, `.mr<iid>-notes.json` and `.mr<iid>-lastreview.txt`.
+
+### Resuming interrupted reviews
+
+Run `/android-auto-review --resume` or `/android-deep-review --resume` in the original session. The coordinator uses its session history checkpoint and revalidates the target before reusing completed work. Missing history or a changed snapshot requires a fresh review. Dispatch starts at two concurrent children, grows to four on success and backs off on transient failures.
+
+The plugin writes a private, replaceable recovery snapshot per invocation under `.android-reviews/` at session boundaries. Failed, interrupted and incomplete runs retain it. Delete obsolete snapshots locally when no longer needed. Snapshots contain diagnostic metadata only. They cannot reconstruct missing session evidence or automatically relaunch work.
 
 Coordinators use soft call and elapsed-time checkpoints. Specialists receive a stop rule for deterministic failures. These are instructions, not runtime timeouts. Per-session duplicate counts compare identical inputs for recognized inspection tools and exclude independent supervisor reads.
 

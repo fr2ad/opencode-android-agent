@@ -83,6 +83,8 @@ Write one concise Markdown report in English unless requested otherwise. Use the
 
 ### Review Summary
 
+Start the summary with one standalone line: "Coverage: COMPLETED", "Coverage: PARTIAL" or "Coverage: BLOCKED". COMPLETED requires verified endpoints, all mandatory static checks and assigned roles reconciled, plus required supervisor verification. Optional runtime tests outside the static scope do not block completion. Use PARTIAL for useful verified work with mandatory gaps and BLOCKED when no meaningful verification was possible. Retain verified findings, identify each missing check under Not Checked and never imply a clean result for incomplete coverage.
+
 Summarize the change and overall risk in one or two sentences.
 
 ### Critical (must fix — blocker)
@@ -124,6 +126,8 @@ List material exclusions, blocked assignments or unverified build, test or runti
 ## Publish a completed report
 
 The local android-review-metrics plugin records execution statistics separately after the review. Exclude .android-reviews/ from all review targets and publication. Never include these records, their paths or timing details in GitLab or GitHub comments. Agents must not create or edit metrics files.
+
+Publication gate for every destination, including follow-ups: only COMPLETED coverage is eligible. Recheck the reviewed revision, required evidence and supervision before posting. Missing or inconsistent status, failed verification, unresolved mandatory assignments, uncertain prior delivery or drift prevent publication even with approval. Keep incomplete reports in the session. Performance and release specialists never publish.
 
 For a review of a GitLab merge request, the lead must automatically post the verified report to that merge request in the same session without asking for approval. Treat a review as a GitLab merge request review when the request names an MR (`MR !234` or `!234`), MR metadata or context is attached, or project guidance identifies the reviewed target as that MR. Identify the GitLab MR IID and reviewed SHA from the request, known MR context or project guidance; never guess. If the IID or destination cannot be determined unambiguously, do not post to a guessed location: report the missing destination and keep the report available. Before posting, check existing MR notes with the project's MR view/helper form when available to avoid posting duplicate reports for the same reviewed SHA; if the report is already posted, return its existing link. Exclude `.android-reviews/` and private metrics, and never include source, prompts, report bodies or timing details from local metrics.
 

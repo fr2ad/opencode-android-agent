@@ -133,3 +133,15 @@ test('coordinators share failure and escalation rules across depths', () => {
   for (const role of ['android-auto-reviewer','review-orchestrator'])
     assert.match(read('agents/' + role + '.md'),/Execution checkpoints/)
 })
+
+test('resuming a review preserves scope, supervision and publication safety', () => {
+  for (const command of ['auto','deep'])
+    assert.match(read('commands/android-' + command + '-review.md'),/entire argument is --resume/)
+  for (const agent of ['android-auto-reviewer','review-orchestrator'])
+    assert.match(read('agents/' + agent + '.md'),/Recovery and dispatch/)
+  assert.match(context,/Never default to local changes/)
+  assert.match(context,/Preserve attempted follow-up limits/)
+  assert.match(context,/halve the next batch limit/)
+  assert.match(protocol,/only COMPLETED coverage is eligible/)
+  assert.match(protocol,/Coverage: PARTIAL.*Coverage: BLOCKED/)
+})

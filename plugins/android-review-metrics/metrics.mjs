@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { createHash } from 'node:crypto'
-import { lstat, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { lstat, mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 import { activity } from './activity.mjs'
 
-export const version = 'v0.6.0'
+export const version = 'v0.7.0'
 const git = promisify(execFile)
 const reviews = new Map([
   ['android-reviewer', 'android-review'],
@@ -75,8 +75,7 @@ function findings(text) {
   })
 }
 
-async function save(run, end, outcome) {
-  const { root, branch, head } = run.repo
+async function privateDirectory(root) {
   const dir = join(root, '.android-reviews')
   await mkdir(dir, { recursive: true, mode: 0o700 })
   if (!(await lstat(dir)).isDirectory()) throw Error('Unsafe .android-reviews directory')
@@ -88,6 +87,32 @@ async function save(run, end, outcome) {
       throw Error('Existing .android-reviews/.gitignore must ignore all local reports')
   }
 
+  return dir
+}
+
+async function checkpoint(run, outcome = 'running') {
+  if (!run.invoked) return
+  const dir = await privateDirectory(run.repo.root)
+  const file = join(dir, 'recovery-' + hash(run.id) + '.json')
+  if (outcome === 'deleted' || (outcome === 'succeeded' && run.coverage === 'COMPLETED')) {
+    await unlink(file).catch(error => { if (error.code !== 'ENOENT') throw error })
+    return
+  }
+  const temp = join(dir, randomUUID() + '.tmp')
+  const snapshot = { version, command: run.command, session: hash(run.lead), head: run.repo.head,
+    start: run.start, outcome, coverage: run.coverage ?? 'unknown', executions: run.activity.snapshot() }
+  await writeFile(temp, JSON.stringify(snapshot), {flag: 'wx', mode: 0o600})
+  try {
+    await rename(temp, file)
+  } catch (error) {
+    await unlink(temp).catch(() => {})
+    throw error
+  }
+}
+
+async function save(run, end, outcome) {
+  const { root, branch, head } = run.repo
+  const dir = await privateDirectory(root)
   if (run.mr) await cleanupMergeRequestFiles(root, run.mr)
   const date = new Date(end)
   const local = new Date(end - date.getTimezoneOffset() * 60000).toISOString()
@@ -103,6 +128,7 @@ async function save(run, end, outcome) {
     '| Checkout HEAD at start | ' + head + ' |',
     '| Finished (UTC) | ' + date.toISOString() + ' |',
     '| Observed duration | ' + ((end - run.start) / 1000).toFixed(2) + ' s |',
+    '| Reported coverage | ' + (run.coverage ?? 'unknown') + ' |',
     '| Execution | ' + outcome + ' |',
     '| Findings (critical / major / minor) | ' + (run.counts?.join(' / ') ?? 'n/a') + ' |',
     '| Repeated read requests / reads | ' + (run.reads - run.uniqueReads.size) + ' / ' + run.reads + ' |',
@@ -151,6 +177,7 @@ export function observe(ctx) {
     if (type === 'session.execution.started' && !pending.has(sid)) pending.set(sid, { start: created, id })
     let run = active.get(sid)
     if (type === 'session.step.started') {
+      const firstStep = !run
       if (!run) {
         if (!reviews.has(data.agent) && !data.agent.startsWith('review-')) return
         const info = await ctx.session.get({ sessionID: sid })
@@ -176,6 +203,7 @@ export function observe(ctx) {
       const row = run.rows.get(key)
       row.steps++
       current.set(sid, row)
+      if (firstStep) await checkpoint(run)
       return
     }
     run?.activity.record(type, data, created)
@@ -184,18 +212,26 @@ export function observe(ctx) {
       pending.delete(sid)
       active.delete(sid)
       current.delete(sid)
+      if (run && run.lead !== sid) await checkpoint(run)
       if (run?.lead === sid) {
         for (const [child, owner] of active) if (owner === run) {
           current.delete(child)
           active.delete(child)
         }
         if (type !== 'session.deleted' && (run.counts || run.invoked)) await save(run, created, outcome)
+        await checkpoint(run, type === 'session.deleted' ? 'deleted' : outcome)
       }
       return
     }
     const row = current.get(sid)
     if (!row) return
-    if (type === 'session.text.ended' && sid === run.lead) run.counts = findings(data.text) ?? run.counts
+    if (type === 'session.text.ended' && sid === run.lead) {
+      const counts = findings(data.text)
+      if (counts) {
+        run.counts = counts
+        run.coverage = data.text.match(/^## Review Summary\s*\nCoverage: (COMPLETED|PARTIAL|BLOCKED)\s*$/m)?.[1]
+      }
+    }
     if (type === 'session.tool.input.started' && data.name === 'read') run.readCalls.add(data.id)
     if (type === 'session.tool.called') {
       row.calls++

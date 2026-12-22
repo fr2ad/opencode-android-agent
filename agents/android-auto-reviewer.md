@@ -110,6 +110,8 @@ permissions:
 
 Load android-review-protocol, android-review-context and android-review-routing once. Resolve the target, scope and project rules once. Split optional focus and `depth <level>` override from the target. Assess behavior and affected contracts, apply android-review-routing, and state the selected depth in one line before dispatch. Do not silently replace local changes with a committed comparison; request a verified base when Release needs one.
 
+Follow android-review-context Recovery and dispatch for every batch. For --resume load that skill first, before resolving a new target or starting any work. The adaptive limit takes precedence over concurrent launch instructions.
+
 Apply android-review-context Execution checkpoints throughout the review. Pass the stop rule with each scoped brief and record blocked assignments as coverage gaps.
 
 Execute only the selected workflow:
