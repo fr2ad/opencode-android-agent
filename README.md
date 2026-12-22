@@ -41,37 +41,107 @@ $configRoot = Join-Path $HOME '.config/opencode'
 if (Test-Path -LiteralPath $configRoot) {
     throw 'Existing configuration found. Follow the merge instructions below.'
 }
-gh repo clone fr2ad/opencode-android-review $configRoot
+gh repo clone fr2ad/opencode-android-agent $configRoot
 ```
 
 For an existing installation, clone into a separate directory and back up your configuration first.
 
 ```powershell
-gh repo clone fr2ad/opencode-android-review opencode-android-agent
+gh repo clone fr2ad/opencode-android-agent opencode-android-agent
 ```
 
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
 2. Merge the contents of `agents/`, `commands/`, `skills/` and `plugins/android-review-metrics/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
-3. Merge the engineering guidance from `AGENTS.md` and the Company provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
+3. Merge the engineering guidance from `AGENTS.md` and the local provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
 4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `android-auto-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the five review commands plus `/android-build` and `/android-plan`.
+
+### Offline installation
+
+For a machine without internet access, transfer a clean archive of tracked files with your approved offline method. Do not copy `.git`, credentials or local `opencode.jsonc` overrides.
+
+On a machine that has the repository:
+
+```powershell
+git archive --format=zip -o "$HOME\Desktop\opencode-android-agent.zip" HEAD
+```
+
+On the offline machine, check the active config directory and extract the archive there:
+
+```powershell
+opencode debug paths
+$configRoot = Join-Path $HOME '.config/opencode'
+if (Test-Path -LiteralPath $configRoot) {
+    Copy-Item -LiteralPath $configRoot -Destination "$configRoot.backup" -Recurse
+}
+New-Item -ItemType Directory -Force -Path $configRoot | Out-Null
+Expand-Archive -LiteralPath "$HOME\Desktop\opencode-android-agent.zip" -DestinationPath $configRoot -Force
+```
+
+If a configuration already exists, merge the archive contents instead of replacing your settings. Ensure `opencode.json`, `agents/`, `commands/`, `skills/` and `plugins/android-review-metrics/` are under the config directory shown by `opencode debug paths`. Remove or rename any local `opencode.jsonc` that routes to public free models when the machine is offline.
 
 ## Local model routing
 
-The [xrad-agent](https://github.com/CallMeDiegoJr/xrad-agent) role split uses [native environment substitution](https://opencode.ai/docs/config/#env-vars) in `opencode.json`. A regular `opencode` launch uses these routes.
+The [xrad-agent](https://github.com/CallMeDiegoJr/xrad-agent) role split uses [native environment substitution](https://opencode.ai/docs/config/#env-vars) in `opencode.json`. `{env:NAME}` is resolved from the environment of the process that launches `opencode`; no `.env` file is included in this repository. The provider's `env` array contains a variable name only, and `{env:...}` placeholders resolve to empty strings when missing. Set values through Windows user environment variables or in the terminal session before starting OpenCode. Never commit credentials or literal values to `opencode.json`.
 
-1. In Windows user environment variables on the managed environment, set `COMPANY_BASE_URL` to the approved API base including `/v1`, `COMPANY_USER_ID` to the required `x-user-id` header value and `COMPANY_API_KEY` through your company's credential mechanism. Prefer an approved HTTPS endpoint. The provider's `env` array contains a variable name only. Remove any literal credential from your existing configuration.
-2. Set the three variables below to exact Company deployment IDs without the `company/` prefix. Only the developer ID is confirmed. Verify the others with the provider administrator. Missing environment variables expand to empty strings.
-3. On machines without Company access, replace the default, agent and command model references with available provider/model IDs and remove the Company provider block.
+`opencode.json` references these variables:
+
+| Variable | Purpose |
+| --- | --- |
+| COMPANY_BASE_URL | API base URL including `/v1` |
+| COMPANY_USER_ID | `x-user-id` header value |
+| COMPANY_API_KEY | Provider credential |
+| ANDROID_CODE_MODEL | Local deployment ID for `company/code` |
+| ANDROID_ANALYSIS_MODEL | Local deployment ID for `company/analysis` |
+| ANDROID_EXPLORE_MODEL | Local deployment ID for `company/lookup` |
+
+Set the three model variables to exact local deployment IDs without a provider prefix. Prefer an approved HTTPS endpoint and obtain the credential through your company's credential mechanism. Only chat-capable models can serve OpenCode agents; do not map transcription, speech-to-text, text-to-speech, image or embedding models. Verify deployment IDs and API compatibility with the provider administrator.
+
+For a local model endpoint that exposes `developer-model`, `assistance-model` and `assistance-junior-model`, use these routes:
 
 | Windows variable | Deployment ID | OpenCode alias | Tasks |
 | --- | --- | --- | --- |
 | ANDROID_CODE_MODEL | developer-model | company/code | Default, Build, release, correctness, regression, Android, concurrency, performance and security |
-| ANDROID_ANALYSIS_MODEL | Confirm assistance ID | company/analysis | Plan, quick review, auto and deep review coordination, architecture, testing and supervision |
-| ANDROID_EXPLORE_MODEL | Confirm junior-assistance ID | company/lookup | Explore file and symbol lookup |
+| ANDROID_ANALYSIS_MODEL | assistance-model | company/analysis | Plan, quick review, auto and deep review coordination, architecture, testing and supervision |
+| ANDROID_EXPLORE_MODEL | assistance-junior-model | company/lookup | Explore file and symbol lookup |
 
-The code alias retains the existing 200,000 context and 64,000 output limits. Recheck these when changing deployments. Restart the terminal and OpenCode service after changing variables. Run `opencode models` to check the aliases, then start `opencode` from the Android project. Model listing alone does not verify the deployment IDs. Test a request on each route.
+The code alias retains the existing 200,000 context and 64,000 output limits. Recheck these when changing deployments. On machines without access to the local model endpoint, replace the default, agent and command model references with available provider/model IDs and remove the `company` provider block.
 
-Use `/android-plan Trace checkout state ownership` or `/android-build Implement the agreed change` to select both the agent and its model. Manual agent switches can retain the session model. Explore uses its assignment when delegated work.
+### Set variables and launch with Command Prompt
+
+Run Command Prompt as the same Windows user that will launch OpenCode. Use `setx` to persist variables, then close and open a new Command Prompt because `setx` does not update the current window:
+
+```cmd
+setx COMPANY_BASE_URL "http://<model-host>:<port>/v1"
+setx COMPANY_USER_ID "<x-user-id>"
+setx COMPANY_API_KEY "<api-key>"
+setx ANDROID_CODE_MODEL "developer-model"
+setx ANDROID_ANALYSIS_MODEL "assistance-model"
+setx ANDROID_EXPLORE_MODEL "assistance-junior-model"
+```
+
+For the current Command Prompt only, use `set NAME=value` instead of `setx`. Verify the values without printing the secret:
+
+```cmd
+echo %COMPANY_BASE_URL%
+echo %COMPANY_USER_ID%
+echo %ANDROID_CODE_MODEL%
+echo %ANDROID_ANALYSIS_MODEL%
+echo %ANDROID_EXPLORE_MODEL%
+if defined COMPANY_API_KEY (echo COMPANY_API_KEY is set) else (echo COMPANY_API_KEY is NOT set)
+```
+
+Confirm the config is installed, then launch OpenCode from the Android repository:
+
+```cmd
+opencode debug paths
+dir "%USERPROFILE%\.config\opencode"
+opencode models
+opencode debug agents
+cd /d D:\path\to\android-repo
+opencode
+```
+
+If `opencode` is not recognized, find it with `where opencode` and run it from that path or add the directory to `PATH`. Restart the terminal and OpenCode process after changing variables. Model listing alone does not verify deployment IDs; test one request on each route. Use `/android-plan Trace checkout state ownership` or `/android-build Implement the agreed change` to select both the agent and its model. Manual agent switches can retain the session model. Explore uses its assignment when delegated work.
 
 ## Review a change
 

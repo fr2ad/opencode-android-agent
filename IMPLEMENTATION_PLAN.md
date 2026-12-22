@@ -81,7 +81,7 @@ Escalate when evidence reveals a higher risk. A one-line change can affect authe
 
 Keep the current three aliases as the control. Evaluate separate orchestration and supervision roles only after validating the control. Keep the existing deployment variables compatible.
 
-| Role | Local control | managed environment control |
+| Role | Local control | Managed environment control |
 | --- | --- | --- |
 | Build and technical specialists | DeepSeek V4.1 Flash Free | Developer |
 | Plan, coordination and supervision | Nemotron 3 Ultra Free | Assistance |
