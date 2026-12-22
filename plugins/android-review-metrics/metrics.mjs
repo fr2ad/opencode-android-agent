@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-export const version = 'v0.4.0'
+import { activity } from './activity.mjs'
+
+export const version = 'v0.5.0'
 const git = promisify(execFile)
 const reviews = new Map([
   ['android-reviewer', 'android-review'],
@@ -110,15 +112,16 @@ async function save(run, end, outcome) {
   ]
   const rows = [...run.rows.values()]
   const total = {agent: 'Total', model: '—', steps: 0, calls: 0, errors: 0, retries: 0,
-    tokens: [0,0,0,0], measured: 0}
+    tokens: [0,0,0,0], measured: [0,0,0,0]}
   for (const row of rows) {
-    for (const k of ['steps', 'calls', 'errors', 'retries', 'measured']) total[k] += row[k]
-    row.tokens.forEach((value,i) => { total.tokens[i] += value })
+    for (const k of ['steps', 'calls', 'errors', 'retries']) total[k] += row[k]
+    row.tokens.forEach((value,i) => { total.tokens[i] += value; total.measured[i] += row.measured[i] })
   }
   for (const row of [...rows, total]) {
     lines.push('| ' + [safe(row.agent), safe(row.model), row.steps, row.calls, row.errors, row.retries,
-      ...row.tokens.map(n => row.measured === row.steps ? n : 'n/a')].join(' | ') + ' |')
+      ...row.tokens.map((n,i) => !row.measured[i] ? 'n/a' : row.measured[i] === row.steps ? n : n + ' (' + row.measured[i] + '/' + row.steps + ' steps)')].join(' | ') + ' |')
   }
+  lines.push(...run.activity.report(end))
   lines.push('', 'Token columns cover observed model steps only. Missing usage is marked n/a.',
     'Repeated reads count identical read arguments across agents except the independent supervisor. Results may differ.',
     'Execution status describes the session. It does not certify coverage or finding accuracy.', '')
@@ -161,19 +164,21 @@ export function observe(ctx) {
           const pendingRun = pending.get(sid) ?? {start: created, id}
           run = { ...pendingRun, lead: sid, command, mr: pendingRun.mr ?? null,
             repo: await checkout(info.location.directory), rows: new Map(), reads: 0,
-            uniqueReads: new Set(), readCalls: new Set() }
+            uniqueReads: new Set(), readCalls: new Set(), activity: activity(pendingRun.start, sid) }
         }
         active.set(sid, run)
       }
+      run.activity.record(type, data, created)
       const model = data.model.providerID + '/' + data.model.id + (data.model.variant ? '#' + data.model.variant : '')
       const key = data.agent + ':' + model
       if (!run.rows.has(key)) run.rows.set(key, {agent: data.agent, model, steps: 0, calls: 0,
-        errors: 0, retries: 0, tokens: [0,0,0,0], measured: 0})
+        errors: 0, retries: 0, tokens: [0,0,0,0], measured: [0,0,0,0]})
       const row = run.rows.get(key)
       row.steps++
       current.set(sid, row)
       return
     }
+    run?.activity.record(type, data, created)
     const outcome = type.split('.')[2]
     if (type === 'session.deleted' || (type.startsWith('session.execution.') && outcomes.includes(outcome))) {
       pending.delete(sid)
@@ -204,10 +209,11 @@ export function observe(ctx) {
     if (type === 'session.step.ended' || type === 'session.step.failed') {
       const usage = data.tokens
       const values = [usage?.input, usage?.cache?.read, usage?.output, usage?.reasoning]
-      if (values.every(Number.isFinite)) {
-        row.measured++
-        values.forEach((value, i) => { row.tokens[i] += value })
-      }
+      values.forEach((value, i) => {
+        if (!Number.isFinite(value)) return
+        row.measured[i]++
+        row.tokens[i] += value
+      })
     }
   }
 }

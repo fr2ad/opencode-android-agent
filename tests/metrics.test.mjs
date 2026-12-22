@@ -148,3 +148,23 @@ test('preserve existing ignore rules and refuse unprotected output', async t => 
   assert.deepEqual(readdirSync(out), ['.gitignore'])
   assert.equal(readFileSync(join(out,'.gitignore'),'utf8'),'!*.md')
 })
+
+test('classify failed tools, preserve partial usage and distinguish unfinished work', async t => {
+  const {out, files, send} = project(t)
+  await send('inbox.enqueued',{item:{payload:{text:'Android review request.'}}})
+  await send('step.started',{agent:'android-auto-reviewer',model})
+  await send('step.ended',{tokens:{input:80,output:12}})
+  await send('step.started',{agent:'android-auto-reviewer',model})
+  await send('step.failed',{tokens:{input:0},error:{status:429}})
+  await send('step.started',{agent:'review-regression',model},'child')
+  for (let id=0; id<31; id++) await send('tool.called',{name:'SECRET',id})
+  await send('tool.input.started',{name:'shell',id:1},'child')
+  await send('tool.called',{id:1},'child')
+  await send('tool.failed',{id:1,error:{message:'permission denied SECRET'}},'child')
+  await send('execution.failed',{error:{type:'provider.timeout',message:'SECRET'}})
+  const md = readFileSync(join(out,files()[0]),'utf8')
+  for (const fragment of ['80 | n/a | 12 (1/2 steps) | n/a', '31 / 30 (over)',
+    'unfinished | 1 / 45','shell | 1 | 1','analysis | shell | permission denied',
+    'execution.failed | timeout','step.failed | rate limit']) assert.ok(md.includes(fragment),fragment)
+  assert.doesNotMatch(md,/SECRET/)
+})

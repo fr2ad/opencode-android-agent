@@ -1,6 +1,6 @@
 # OpenCode Android Agent
 
-**v0.4.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
+**v0.5.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
 Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
 
@@ -222,6 +222,8 @@ Restart OpenCode after installing the plugin. Each of the five Android review co
 The filename uses local completion time, the reviewed MR identifier such as `mr-494` when the review request names one, otherwise a filesystem-safe branch name, the command and a unique suffix. A detached checkout uses a short commit ID. The record identifies the checkout branch and HEAD at review start, which can differ from an explicitly reviewed historical commit or MR source branch. Compare matching targets and review types.
 
 Temporary review artifacts are removed after the review finishes, including report drafts and project-root MR helper caches such as `.mr<iid>.json`, `.mr<iid>-pipelines.json`, `.mr<iid>-notes.json` and `.mr<iid>-lastreview.txt`.
+
+The session timeline measures first observed step through termination or lead exit. Role phases distinguish lead, analysis and verification. Tool counts and failure categories use fixed labels. Unavailable errors appear as unknown. Compare calls with first-pass targets per execution. Partial token totals show measured steps per field.
 
 The plugin measures elapsed time and aggregates observed model steps, tool calls, errors, retries and token usage across the lead and its specialists. Repeated reads compare request arguments and exclude supervisor reads. Finding counts come from top-level bullets under the standard English severity headings. Unavailable counts are marked `n/a`. Successful execution alone does not establish accuracy.
 
