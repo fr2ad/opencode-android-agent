@@ -51,7 +51,7 @@ gh repo clone fr2ad/opencode-android-agent opencode-android-agent
 ```
 
 1. Run `opencode debug paths` to find your active config directory. The default is `~/.config/opencode`.
-2. Merge the contents of `agents/`, `commands/`, `skills/` and `plugins/android-review-metrics/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
+2. Merge the contents of `agents/`, `commands/`, `skills/` and `plugins/` into the matching directories. Compare same-name files before replacing them. Keep each skill's references and scripts alongside its SKILL.md.
 3. Merge the engineering guidance from `AGENTS.md` and the local provider, model, agents, commands and ordered permissions from `opencode.json` into your existing settings. Keep your provider settings private. The last matching permission wins.
 4. Start a new OpenCode session in an Android repository. Run `opencode debug agents` to check for `android-reviewer`, `android-release-reviewer`, `android-auto-reviewer`, `review-orchestrator` and nine review specialists. Type `/android-` in the command picker to verify the five review commands plus `/android-build` and `/android-plan`.
 
@@ -77,7 +77,7 @@ New-Item -ItemType Directory -Force -Path $configRoot | Out-Null
 Expand-Archive -LiteralPath "$HOME\Desktop\opencode-android-agent.zip" -DestinationPath $configRoot -Force
 ```
 
-If a configuration already exists, merge the archive contents instead of replacing your settings. Ensure `opencode.json`, `agents/`, `commands/`, `skills/` and `plugins/android-review-metrics/` are under the config directory shown by `opencode debug paths`. Remove or rename any local `opencode.jsonc` that routes to public free models when the machine is offline.
+If a configuration already exists, merge the archive contents instead of replacing your settings. Ensure `opencode.json`, `agents/`, `commands/`, `skills/` and `plugins/` are under the config directory shown by `opencode debug paths`. Remove or rename any local `opencode.jsonc` that routes to public free models when the machine is offline.
 
 ## Local model routing
 
@@ -142,6 +142,10 @@ opencode
 ```
 
 If `opencode` is not recognized, find it with `where opencode` and run it from that path or add the directory to `PATH`. Restart the terminal and OpenCode process after changing variables. Model listing alone does not verify deployment IDs; test one request on each route. Use `/android-plan Trace checkout state ownership` or `/android-build Implement the agreed change` to select both the agent and its model. Manual agent switches can retain the session model. Explore uses its assignment when delegated work.
+
+## Automatic model retries
+
+The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a model call fails with a connection, transport, timeout, stream or transient server/rate-limit error, OpenCode waits 120 seconds before retrying. Retryable failures that OpenCode already scheduled also use the two-minute delay. Non-retryable client errors such as invalid requests, authentication failures or quota exhaustion are not retried. OpenCode's built-in maximum attempt limit still applies. Restart OpenCode after installing or updating the plugin.
 
 ## Review a change
 

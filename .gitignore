@@ -11,6 +11,7 @@
 !/plugins/
 /plugins/*
 !/plugins/android-review-metrics/
+!/plugins/android-review-retry/
 !/benchmarks/
 /benchmarks/*
 !/benchmarks/README.md

@@ -9,6 +9,7 @@ Instructions for this repository. The "Shipped engineering guidance" section at 
 - `/android-review`, `/android-deep-review`, `/android-performance` and `/android-release-review` come from `commands/android-*.md`. `/android-plan` and `/android-build` are defined in `opencode.json`. All review agents are read-only: they never run builds/tests or edit app code; only the lead publishes a report after explicit user approval.
 - `skills/android-review-protocol` (scope, evidence, report format, canonical Git and permission strings) and `skills/android-review-context` (roles, budgets, dispatch) are project-owned. The other 35 `skills/*` come from Google's Android skills; keep their license notices and any `references/` or `scripts/` beside `SKILL.md`.
 - `plugins/android-review-metrics/server.ts` streams session events into `metrics.mjs`, which writes one private Markdown file per review under `<git-root>/.android-reviews/` (directory ignores itself). Keep `version` in `metrics.mjs` in sync with the README version.
+- `plugins/android-review-retry/` registers the session `retry` hook. The checked logic in `retry.mjs` retries connection, transport, timeout, stream and transient HTTP failures after 120 seconds; non-retryable client errors remain terminal. Keep `server.ts` and `retry.mjs` wiring covered by `tests/retry.test.mjs`.
 
 ## Checks
 
