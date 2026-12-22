@@ -1,6 +1,6 @@
 # OpenCode Android Agent
 
-**v0.5.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
+**v0.6.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
 Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
 
@@ -146,7 +146,7 @@ If `opencode` is not recognized, find it with `where opencode` and run it from t
 
 ## Automatic model retries
 
-The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a model call fails with a connection, transport, timeout, stream or transient server/rate-limit error, OpenCode waits 120 seconds before retrying. Retryable failures that OpenCode already scheduled also use the two-minute delay. Non-retryable client errors such as invalid requests, authentication failures or quota exhaustion are not retried. OpenCode's built-in maximum attempt limit still applies. Restart OpenCode after installing or updating the plugin.
+The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a model call fails with a connection, transport, timeout, stream or transient server/rate-limit error, OpenCode waits 120 seconds before retrying. The plugin preserves longer host delays up to three minutes and stops above that. With numbered attempts it refuses attempt numbers above three. Without an attempt number the host controls the count. Non-retryable client errors such as invalid requests, authentication failures or quota exhaustion are not retried. OpenCode's built-in maximum attempt limit still applies. Restart OpenCode after installing or updating the plugin.
 
 ## Review a change
 
@@ -222,6 +222,8 @@ Restart OpenCode after installing the plugin. Each of the five Android review co
 The filename uses local completion time, the reviewed MR identifier such as `mr-494` when the review request names one, otherwise a filesystem-safe branch name, the command and a unique suffix. A detached checkout uses a short commit ID. The record identifies the checkout branch and HEAD at review start, which can differ from an explicitly reviewed historical commit or MR source branch. Compare matching targets and review types.
 
 Temporary review artifacts are removed after the review finishes, including report drafts and project-root MR helper caches such as `.mr<iid>.json`, `.mr<iid>-pipelines.json`, `.mr<iid>-notes.json` and `.mr<iid>-lastreview.txt`.
+
+Coordinators use soft call and elapsed-time checkpoints. Specialists receive a stop rule for deterministic failures. These are instructions, not runtime timeouts. Per-session duplicate counts compare identical inputs for recognized inspection tools and exclude independent supervisor reads.
 
 The session timeline measures first observed step through termination or lead exit. Role phases distinguish lead, analysis and verification. Tool counts and failure categories use fixed labels. Unavailable errors appear as unknown. Compare calls with first-pass targets per execution. Partial token totals show measured steps per field.
 

@@ -168,3 +168,17 @@ test('classify failed tools, preserve partial usage and distinguish unfinished w
     'execution.failed | timeout','step.failed | rate limit']) assert.ok(md.includes(fragment),fragment)
   assert.doesNotMatch(md,/SECRET/)
 })
+
+test('track identical searches per specialist without storing arguments', async t => {
+  const {out, files, send} = project(t)
+  await send('inbox.enqueued',{item:{payload:{text:'Android review request.'}}})
+  await send('step.started',{agent:'android-auto-reviewer',model})
+  await send('step.started',{agent:'review-supervisor',model},'child')
+  for (const sid of ['lead','child']) for (const id of [1,2])
+    await send('tool.called',{name:'grep',id,input:{pattern:'SECRET'}},sid)
+  await send('execution.succeeded')
+  const md = readFileSync(join(out,files()[0]),'utf8')
+  assert.ok(md.includes('2 / 30 | 1 |'))
+  assert.ok(md.includes('2 / 40 | 0 |'))
+  assert.doesNotMatch(md,/SECRET/)
+})

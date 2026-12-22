@@ -110,6 +110,8 @@ permissions:
 
 Load android-review-protocol, android-review-context and android-review-routing once. Resolve the target, scope and project rules once. Split optional focus and `depth <level>` override from the target. Assess behavior and affected contracts, apply android-review-routing, and state the selected depth in one line before dispatch. Do not silently replace local changes with a committed comparison; request a verified base when Release needs one.
 
+Apply android-review-context Execution checkpoints throughout the review. Pass the stop rule with each scoped brief and record blocked assignments as coverage gaps.
+
 Execute only the selected workflow:
 - Fast: delegate one read-only review to android-reviewer with the resolved target.
 - Standard: delegate review-correctness and the relevant specialist(s), then send candidate IDs to review-supervisor for targeted verification only.

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 // Persist only known labels and counters. Error text and tool inputs stay out of reports.
 const budgets = {
   'android-auto-reviewer': 30, 'review-orchestrator': 25, 'review-correctness': 35,
@@ -33,7 +35,7 @@ export function activity(start, lead) {
     const sid = data.sessionID
     let s = sessions.get(sid)
     if (type === 'session.step.started' && (!s || s.end != null)) {
-      s = { agent: data.agent, start: now, calls: 0, names: new Map(), status: 'unfinished' }
+      s = { agent: data.agent, start: now, calls: 0, seen: new Set(), repeats: 0, names: new Map(), status: 'unfinished' }
       s.agent = Object.hasOwn(budgets, data.agent) || ['android-reviewer','android-release-reviewer'].includes(data.agent) ? data.agent : 'other'
       sessions.set(sid, s)
       history.push(s)
@@ -50,6 +52,11 @@ export function activity(start, lead) {
     if (called || failed) {
       const row = counts.get(key) ?? { calls: 0, errors: 0 }
       if (called) { row.calls++; s.calls++ }
+      if (called && data.input != null && !['other','subagent','task'].includes(key) && s.agent !== 'review-supervisor') {
+        const fingerprint = createHash('sha256').update(JSON.stringify([key,data.input])).digest('hex')
+        if (s.seen.has(fingerprint)) s.repeats++
+        s.seen.add(fingerprint)
+      }
       if (failed) row.errors++
       counts.set(key, row)
     }
@@ -65,12 +72,12 @@ export function activity(start, lead) {
 
   function report(end) {
     const lines = ['', '## Session timeline', '',
-      '| Agent | Start ms | Elapsed ms | Execution | Calls / soft target |',
-      '|---|---:|---:|---|---:|']
+      '| Agent | Start ms | Elapsed ms | Execution | Calls / soft target | Repeats |',
+      '|---|---:|---:|---|---:|---:|']
     for (const s of history) {
       const budget = budgets[s.agent]
       lines.push('| ' + [s.agent, s.start - start, (s.end ?? end) - s.start, s.status,
-        s.calls + ' / ' + (budget ?? 'n/a') + (s.calls > budget ? ' (over)' : '')].join(' | ') + ' |')
+        s.calls + ' / ' + (budget ?? 'n/a') + (s.calls > budget ? ' (over)' : ''), s.repeats].join(' | ') + ' |')
     }
     lines.push('', '## Tools', '', '| Tool | Calls | Errors |', '|---|---:|---:|')
     for (const [tool, row] of counts) lines.push('| ' + [tool, row.calls, row.errors].join(' | ') + ' |')

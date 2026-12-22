@@ -113,6 +113,8 @@ Resolve the target and inventory once. For a verified empty diff, use the Shared
 
 Launch review-correctness (changed logic, crash paths, tests and applicable rules) and review-regression (changed contracts, unchanged callers, persistence and upgrades) together. Fold routine adjacent concerns into these assignments. Add review-concurrency, review-android, review-security, review-performance, review-architecture or review-testing only for a distinct risk or explicit focus. Assign that work exclusively to its specialist. Batch up to four at once and reuse each role across related areas.
 
+Apply android-review-context Execution checkpoints throughout the review. Pass the stop rule with each scoped brief and record blocked assignments as coverage gaps.
+
 Send the scoped brief from android-review-context to each child. Include evidence criteria so children can skip loading the full protocol. Use built-in reads for committed files only after verifying they match the requested revision. Never substitute working files for missing historical evidence.
 
 Before dispatch and after reconnect, reconcile assignments against session history. Keep a compact checkpoint in the parent session after each batch, before supervision. Include endpoints, role, child session, status, finding IDs and report reference or concise evidence, plus remaining gaps. Never relaunch completed or pending work. Wait without polling. On provider failure, denial, missing context or budget exhaustion preserve completed evidence, record the affected checks and continue independent work. Do not change models or retry identical failed operations. Only the lead writes the Shared report.

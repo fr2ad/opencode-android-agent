@@ -43,3 +43,14 @@ test('retry plugin registers the session retry hook', () => {
   assert.match(server, /ctx\.session\.hook\("retry"/)
   assert.match(server, /retryDecision/)
 })
+
+test('cap retry attempts and do not override terminal provider errors', () => {
+  const transient = {error:{status:503}}
+  assert.equal(retryDecision({...transient,attempt:3}).retry,true)
+  assert.deepEqual(retryDecision({...transient,attempt:4,decision:{retry:true}}),{retry:false})
+  for (const error of [{status:403,message:'connection denied'}, {type:'provider.auth'},
+    {type:'provider.budget-limit',status:429}, {status:400,message:'upstream'}])
+    assert.deepEqual(retryDecision({error,decision:{retry:true}}),{retry:false})
+  assert.equal(retryDecision({...transient,decision:{retry:true,delay:150000}}).delay,150000)
+  assert.equal(retryDecision({...transient,decision:{retry:true,delay:500000}}).retry,false)
+})

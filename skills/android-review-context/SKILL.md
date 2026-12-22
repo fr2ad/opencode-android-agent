@@ -36,3 +36,13 @@ Give each child just its slice of this information. Do not send a complete trans
 When a specialist joins, remove its work from the generalists. Otherwise assign adjacent concerns explicitly to one generalist. For example, on an OCR change, performance checks bitmap size and decoding cost, concurrency checks stale scan results and correctness checks missing or invalid OCR output. Share a cross-cutting observation with its owner through the lead. Keep one finding per root cause.
 
 These are soft targets per session. Count tool invocations including failures. Reserve the last fifth for verification and coverage. Stop broad searches near the limit. Extend only to resolve a named material risk or finish mandatory checks, recording the reason. Never truncate verified findings to fit a target. If evidence remains unavailable, identify the exact gap. Preserve the supervisor's independent source reads.
+
+## Execution checkpoints
+
+Apply to every depth. Send one compact brief per assignment using the numbered dispatch fields above. Include a stable assignment ID, revision-pinned fallback hunks when available and the following stop rule verbatim, including for the supervisor:
+
+> After a deterministic error diagnose once and use a corrected, permitted operation or supplied evidence. Never retry a denial or repeat unchanged failed inputs. On the second equivalent failure drop that operation. After three consecutive tool failures stop the assignment and return BLOCKED with verified evidence, failed operation category, attempted alternative and exact remaining gap. Never change permissions, revisions or models to recover.
+
+For both coordinators check dispatch readiness halfway through the call target and stop broad exploration at 80%. At the target record any extension reason and remaining mandatory checks. For android-auto-reviewer these checkpoints are 15, 24 and 30 calls. At 40 reconcile all assignments. Beyond 45 require a named material risk or mandatory check for each further batch. Do not duplicate assigned analysis or poll pending sessions.
+
+Track elapsed wall time from available session timestamps at batch boundaries. Escalate at Fast 3, Standard 8, Deep 15 or Release 25 minutes. If time is unavailable use call checkpoints. At escalation or after three steps without new evidence, reconcile the query ledger and child statuses, stop optional searches, preserve verified results and explain any continued mandatory work. Use an alternative permitted evidence source or report the gap. Do not spend calls checking clocks.

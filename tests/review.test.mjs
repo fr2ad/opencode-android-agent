@@ -125,3 +125,11 @@ test('policy inspection works for standalone, embedded, pinned and missing ai-co
   assert.match(policy(row.split(/\s+/)[2]), /"version":1/)
   assert.throws(() => policy('0'.repeat(pinned.length)))
 })
+
+test('coordinators share failure and escalation rules across depths', () => {
+  assert.match(context,/three consecutive tool failures.*BLOCKED/)
+  assert.match(context,/15, 24 and 30 calls/)
+  assert.match(context,/Fast 3, Standard 8, Deep 15 or Release 25/)
+  for (const role of ['android-auto-reviewer','review-orchestrator'])
+    assert.match(read('agents/' + role + '.md'),/Execution checkpoints/)
+})
