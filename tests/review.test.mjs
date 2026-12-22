@@ -41,13 +41,33 @@ test('GitLab merge request reviews publish automatically while other targets req
   assert.match(lead, /without asking for approval/i)
   assert.match(lead, /For non-MR reviews[\s\S]*?only after explicit user approval/i)
   assert.match(lead, /MR !234/)
-  assert.match(lead, /gitlab-mr\.sh review/)
+  assert.ok(!lead.includes('bash .ai/core/scripts/gitlab-mr.sh review'))
+  assert.match(lead, /Never invoke `\.ai\/core\/scripts\/gitlab-mr\.sh`/)
   for (const agent of ['android-reviewer', 'android-auto-reviewer', 'review-orchestrator']) {
     const text = read('agents/' + agent + '.md')
     assert.match(text, /automatically post completed GitLab merge request reviews/i, agent)
+    assert.ok(!text.includes('gitlab-mr.sh'), agent)
   }
   for (const agent of ['review-performance', 'android-release-reviewer']) {
-    assert.ok(!read('agents/' + agent + '.md').includes('gitlab-mr.sh review'), agent)
+    assert.ok(!read('agents/' + agent + '.md').includes('gitlab-mr.sh'), agent)
+  }
+})
+
+test('all agents enforce script restrictions and stop after blocked commands', () => {
+  const guide = read('AGENTS.md')
+  assert.match(guide, /In script-restricted environments/i)
+  assert.match(guide, /Never execute script files or script interpreters/i)
+  assert.match(guide, /If antivirus, execution policy, a permission rule or another control blocks a command, stop immediately/i)
+  assert.match(guide, /Do not retry it, rephrase it, switch shells or interpreters/i)
+  assert.match(guide, /Record the blocked operation and reason once/i)
+  assert.match(protocol, /Do not run scripts, script files or script interpreters/i)
+  assert.match(protocol, /stop immediately: do not retry it/i)
+  assert.match(protocol, /Never invoke `\.ps1`/i)
+  for (const agent of ['android-reviewer', 'android-auto-reviewer', 'review-orchestrator']) {
+    const text = read('agents/' + agent + '.md')
+    for (const pattern of ['*.ps1*', '*.sh*', '*.bat*', '*.cmd*', '*.py*', '*.js*', '*gradlew*', '*gitlab-mr*', 'powershell *', 'pwsh *', 'cmd /c *', 'bash *', 'python *', 'node *']) {
+      assert.ok(text.includes(`resource: "${pattern}", effect: deny`), agent + ': ' + pattern)
+    }
   }
 })
 

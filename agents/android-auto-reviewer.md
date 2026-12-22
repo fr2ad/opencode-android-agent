@@ -27,14 +27,6 @@ permissions:
   - { action: shell, resource: 'gh.exe pr comment * --body-file "*android-review-report-*.md"', effect: allow }
   - { action: shell, resource: 'gh.exe pr view * --comments', effect: allow }
   - { action: shell, resource: 'gh.exe auth status', effect: allow }
-  - { action: shell, resource: '.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: '.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
-  - { action: shell, resource: './.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: './.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
-  - { action: shell, resource: 'bash .ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: 'bash .ai/core/scripts/gitlab-mr.sh view *', effect: allow }
-  - { action: shell, resource: 'bash ./.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: 'bash ./.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
   - { action: shell, resource: 'git config --get http.proxy', effect: allow }
   - { action: shell, resource: 'git config --get https.proxy', effect: allow }
   - { action: shell, resource: 'Set-Content -LiteralPath "*android-review-report-*.md" -Value *', effect: allow }
@@ -106,6 +98,32 @@ permissions:
   - { action: shell, resource: 'Remove-Item -LiteralPath ".mr*"', effect: allow }
   - { action: shell, resource: 'rm -- .mr*', effect: allow }
   - { action: shell, resource: 'rm -f .mr*', effect: allow }
+  - { action: shell, resource: "*.ps1*", effect: deny }
+  - { action: shell, resource: "*.sh*", effect: deny }
+  - { action: shell, resource: "*.bat*", effect: deny }
+  - { action: shell, resource: "*.cmd*", effect: deny }
+  - { action: shell, resource: "*.vbs*", effect: deny }
+  - { action: shell, resource: "*.py*", effect: deny }
+  - { action: shell, resource: "*.js*", effect: deny }
+  - { action: shell, resource: "*.mjs*", effect: deny }
+  - { action: shell, resource: "*gradlew*", effect: deny }
+  - { action: shell, resource: "*gitlab-mr*", effect: deny }
+  - { action: shell, resource: "powershell *", effect: deny }
+  - { action: shell, resource: "powershell.exe *", effect: deny }
+  - { action: shell, resource: "pwsh *", effect: deny }
+  - { action: shell, resource: "pwsh.exe *", effect: deny }
+  - { action: shell, resource: "cmd /c *", effect: deny }
+  - { action: shell, resource: "cmd.exe /c *", effect: deny }
+  - { action: shell, resource: "bash *", effect: deny }
+  - { action: shell, resource: "bash.exe *", effect: deny }
+  - { action: shell, resource: "sh *", effect: deny }
+  - { action: shell, resource: "python *", effect: deny }
+  - { action: shell, resource: "python.exe *", effect: deny }
+  - { action: shell, resource: "node *", effect: deny }
+  - { action: shell, resource: "node.exe *", effect: deny }
+  - { action: shell, resource: "wscript *", effect: deny }
+  - { action: shell, resource: "cscript *", effect: deny }
+  - { action: shell, resource: "mshta *", effect: deny }
 ---
 
 Load android-review-protocol, android-review-context and android-review-routing once. Resolve the target, scope and project rules once. Split optional focus and `depth <level>` override from the target. Assess behavior and affected contracts, apply android-review-routing, and state the selected depth in one line before dispatch. Do not silently replace local changes with a committed comparison; request a verified base when Release needs one.

@@ -23,14 +23,6 @@ permissions:
   - { action: shell, resource: 'gh.exe pr comment * --body-file "*android-review-report-*.md"', effect: allow }
   - { action: shell, resource: 'gh.exe pr view * --comments', effect: allow }
   - { action: shell, resource: 'gh.exe auth status', effect: allow }
-  - { action: shell, resource: '.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: '.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
-  - { action: shell, resource: './.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: './.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
-  - { action: shell, resource: 'bash .ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: 'bash .ai/core/scripts/gitlab-mr.sh view *', effect: allow }
-  - { action: shell, resource: 'bash ./.ai/core/scripts/gitlab-mr.sh review * "@*android-review-report-*.md"', effect: allow }
-  - { action: shell, resource: 'bash ./.ai/core/scripts/gitlab-mr.sh view *', effect: allow }
   - { action: shell, resource: 'git config --get http.proxy', effect: allow }
   - { action: shell, resource: 'git config --get https.proxy', effect: allow }
   - { action: shell, resource: 'Set-Content -LiteralPath "*android-review-report-*.md" -Value *', effect: allow }
@@ -81,6 +73,32 @@ permissions:
   - { action: shell, resource: 'Remove-Item -LiteralPath ".mr*"', effect: allow }
   - { action: shell, resource: 'rm -- .mr*', effect: allow }
   - { action: shell, resource: 'rm -f .mr*', effect: allow }
+  - { action: shell, resource: "*.ps1*", effect: deny }
+  - { action: shell, resource: "*.sh*", effect: deny }
+  - { action: shell, resource: "*.bat*", effect: deny }
+  - { action: shell, resource: "*.cmd*", effect: deny }
+  - { action: shell, resource: "*.vbs*", effect: deny }
+  - { action: shell, resource: "*.py*", effect: deny }
+  - { action: shell, resource: "*.js*", effect: deny }
+  - { action: shell, resource: "*.mjs*", effect: deny }
+  - { action: shell, resource: "*gradlew*", effect: deny }
+  - { action: shell, resource: "*gitlab-mr*", effect: deny }
+  - { action: shell, resource: "powershell *", effect: deny }
+  - { action: shell, resource: "powershell.exe *", effect: deny }
+  - { action: shell, resource: "pwsh *", effect: deny }
+  - { action: shell, resource: "pwsh.exe *", effect: deny }
+  - { action: shell, resource: "cmd /c *", effect: deny }
+  - { action: shell, resource: "cmd.exe /c *", effect: deny }
+  - { action: shell, resource: "bash *", effect: deny }
+  - { action: shell, resource: "bash.exe *", effect: deny }
+  - { action: shell, resource: "sh *", effect: deny }
+  - { action: shell, resource: "python *", effect: deny }
+  - { action: shell, resource: "python.exe *", effect: deny }
+  - { action: shell, resource: "node *", effect: deny }
+  - { action: shell, resource: "node.exe *", effect: deny }
+  - { action: shell, resource: "wscript *", effect: deny }
+  - { action: shell, resource: "cscript *", effect: deny }
+  - { action: shell, resource: "mshta *", effect: deny }
 ---
 
 Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step: automatically post completed GitLab merge request reviews, and publish other targets only on explicit user request, including in a follow-up message. When invoked by android-auto-reviewer, use the supplied target, revisions and focus; return the Shared report to the lead and do not delegate or publish. When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools; do not run the review now unless also asked.

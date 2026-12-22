@@ -31,6 +31,8 @@ Requires Node.js 24 and Git. Run from the repository root.
 
 # Shipped engineering guidance
 
+- In script-restricted environments (for example environments where antivirus or PowerShell execution policy blocks scripts), never execute script files or script interpreters (including `.ps1`, `.sh`, `.bash`, `.bat`, `.cmd`, `.vbs`, `.py`, `.js`, `.mjs`, `gradlew`, `gradlew.bat` and project helper scripts), and do not invoke them through another shell, wrapper or interpreter.
+- If antivirus, execution policy, a permission rule or another control blocks a command, stop immediately. Do not retry it, rephrase it, switch shells or interpreters, or try a workaround such as `cmd /c`, `bash -c`, `powershell -File`, `Start-Process` or `Invoke-Expression`. Record the blocked operation and reason once and continue with built-in tools or report the gap.
 - Prioritize correctness over speed.
 - Prefer simple and maintainable solutions.
 - Follow existing project conventions.

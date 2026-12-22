@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 
 import { activity } from './activity.mjs'
 
-export const version = 'v0.7.0'
+export const version = 'v0.7.1'
 const git = promisify(execFile)
 const reviews = new Map([
   ['android-reviewer', 'android-review'],
