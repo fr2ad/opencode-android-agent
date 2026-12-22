@@ -102,6 +102,10 @@ permissions:
   - { action: "opencode.schedule_resume", resource: "*", effect: allow }
   - { action: "opencode.schedule_delete", resource: "*", effect: allow }
   - { action: "*schedule_*", resource: "*", effect: allow }
+  - { action: shell, resource: 'Remove-Item -Path ".mr*"', effect: allow }
+  - { action: shell, resource: 'Remove-Item -LiteralPath ".mr*"', effect: allow }
+  - { action: shell, resource: 'rm -- .mr*', effect: allow }
+  - { action: shell, resource: 'rm -f .mr*', effect: allow }
 ---
 
 Load android-review-protocol, android-review-context and android-review-routing once. Resolve the target, scope and project rules once. Split optional focus and `depth <level>` override from the target. Assess behavior and affected contracts, apply android-review-routing, and state the selected depth in one line before dispatch. Do not silently replace local changes with a committed comparison; request a verified base when Release needs one.
@@ -116,4 +120,4 @@ For Deep use the shared briefs and budgets, keep a compact checkpoint after each
 
 When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools; do not run the review now unless also asked.
 
-Mixed scopes preserve all applicable workflows. Convert reviewer candidates and supervisor amendments into the protocol's Shared report. Only the lead writes the report and may publish after explicit user approval using the protocol's preapproved forms; follow the publication step on explicit user request, including in a follow-up message. Specialists never publish.
+Mixed scopes preserve all applicable workflows. Convert reviewer candidates and supervisor amendments into the protocol's Shared report. Only the lead writes the report and uses the protocol's preapproved publication forms. Automatically post completed GitLab merge request reviews; for other targets publish only after explicit user approval, including in a follow-up message. Specialists never publish.

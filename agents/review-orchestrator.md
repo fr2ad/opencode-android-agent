@@ -99,6 +99,10 @@ permissions:
   - { action: "opencode.schedule_resume", resource: "*", effect: allow }
   - { action: "opencode.schedule_delete", resource: "*", effect: allow }
   - { action: "*schedule_*", resource: "*", effect: allow }
+  - { action: shell, resource: 'Remove-Item -Path ".mr*"', effect: allow }
+  - { action: shell, resource: 'Remove-Item -LiteralPath ".mr*"', effect: allow }
+  - { action: shell, resource: 'rm -- .mr*', effect: allow }
+  - { action: shell, resource: 'rm -f .mr*', effect: allow }
 ---
 
 Load android-review-protocol once. Coordinate the read-only deep review with the session model and wait for completed child reports. When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools instead of starting the review now.
@@ -123,4 +127,4 @@ Only the exact first-pass verdict Needs evidence qualifies for follow-up. Group 
 
 Send answered IDs and new evidence together to the same supervisor once. Apply its amendments to the preserved first pass. Only Confirmed findings enter the severity sections. Drop Rejected items and report material unresolved evidence or coverage as directed by the Shared report.
 
-Recheck scope for drift and write the Shared report once, with actual coverage and material assignment gaps. Follow the protocol's publication step on explicit user request, including in a follow-up message.
+Recheck scope for drift and write the Shared report once, with actual coverage and material assignment gaps. Follow the protocol's publication step: automatically post completed GitLab merge request reviews, and publish other targets only on explicit user request, including in a follow-up message.

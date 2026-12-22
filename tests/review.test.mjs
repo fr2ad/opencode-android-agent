@@ -35,6 +35,36 @@ test('all commands resolve and specialist budgets cover every delegated role', (
   }
 })
 
+test('GitLab merge request reviews publish automatically while other targets require approval', () => {
+  const lead = read('skills/android-review-protocol/SKILL.md')
+  assert.match(lead, /For a review of a GitLab merge request, the lead must automatically post/i)
+  assert.match(lead, /without asking for approval/i)
+  assert.match(lead, /For non-MR reviews[\s\S]*?only after explicit user approval/i)
+  assert.match(lead, /MR !234/)
+  assert.match(lead, /gitlab-mr\.sh review/)
+  for (const agent of ['android-reviewer', 'android-auto-reviewer', 'review-orchestrator']) {
+    const text = read('agents/' + agent + '.md')
+    assert.match(text, /automatically post completed GitLab merge request reviews/i, agent)
+  }
+  for (const agent of ['review-performance', 'android-release-reviewer']) {
+    assert.ok(!read('agents/' + agent + '.md').includes('gitlab-mr.sh review'), agent)
+  }
+})
+
+test('review temporary files are cleaned after the review finishes', () => {
+  const protocol = read('skills/android-review-protocol/SKILL.md')
+  assert.match(protocol, /## Clean up review files/)
+  for (const term of ['.mr<iid>.json', '.mr<iid>-branchpipelines.json', '.mr<iid>-pipelines.json', '.mr<iid>-notes.json', '.mr<iid>-lastreview.txt'])
+    assert.ok(protocol.includes(term), term)
+  assert.ok(protocol.includes('Remove-Item -Path ".mr*"'))
+  assert.ok(protocol.includes('rm -- .mr*'))
+  for (const agent of ['android-reviewer', 'android-auto-reviewer', 'review-orchestrator']) {
+    const text = read('agents/' + agent + '.md')
+    assert.ok(text.includes("Remove-Item -Path \".mr*\""), agent)
+    assert.ok(text.includes("rm -- .mr*"), agent)
+  }
+})
+
 test('local overrides cover every route and use free OpenCode models', {
   skip: !existsSync('opencode.jsonc')
 }, () => {

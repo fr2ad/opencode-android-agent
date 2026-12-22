@@ -1,6 +1,6 @@
 # OpenCode Android Agent
 
-**v0.3.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
+**v0.4.0** · [Implementation plan and roadmap](IMPLEMENTATION_PLAN.md) · [Benchmarks](benchmarks/README.md)
 
 Plan a feature, implement it, and check its behavior before merging. OpenCode Android Agent configures OpenCode 2 for Kotlin and Android projects. It routes planning, implementation, exploration and reviews to different models. It includes Android guidance for Compose, coroutines, performance, security and release builds.
 
@@ -153,6 +153,7 @@ The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a m
 | Command | Scope |
 | --- | --- |
 | `/android-review` | Staged, unstaged and relevant untracked files |
+| `/android-review MR !234` | Review a GitLab merge request and post the completed report automatically |
 | `/android-review app/src/main` | Current directory snapshot under the named path |
 | `/android-auto-review` | Local changes, auto-routed by risk |
 | `/android-auto-review against develop` | Branch changes, auto-routed against the merge base |
@@ -165,6 +166,12 @@ The `android-review-retry` plugin uses OpenCode's session `retry` hook. When a m
 | `/android-deep-review against main focus on authentication` | Branch changes with extra attention to authentication |
 | `/android-release-review` | Committed changes since the merge base with origin/master, falling back to local master |
 | `/android-release-review against origin/main focus on serialization` | Release checks against an explicit branch with extra attention to serialization |
+
+### Automatic GitLab merge request reporting
+
+For a GitLab merge request review the lead posts the verified Shared report to that merge request automatically, without waiting for approval, and returns the note link or exact failure. This applies when the request names an MR such as `MR !234` or `!234`, MR metadata is attached, or project guidance identifies the reviewed target as that MR. The lead checks existing notes to avoid duplicates for the same reviewed SHA, excludes `.android-reviews`, and never guesses an IID or destination.
+
+Non-MR reviews (local changes, branch/commit/path comparisons and GitHub PRs) still require explicit approval before publication. `/android-performance` and `/android-release-review` remain read-only and do not publish.
 
 ### Adaptive review depth
 
@@ -202,7 +209,7 @@ The lead prepares a [shared evidence brief](skills/android-review-context/SKILL.
 
 For a nonempty change, the deep reviewer starts with correctness and regression reviewers. They cover routine tests and adjacent concerns. A specialist joins for a distinct risk or an explicit focus. Each role sees a smaller skill list and receives only its assigned paths and policy references. The supervisor saves its first report in its OpenCode session. The parent posts a checkpoint before any follow-up so first-pass results remain available if the provider stops. Only findings marked `Needs evidence` qualify. Each original reviewer session receives its questions together, once. The same supervisor appends decisions for answered questions. Wait for the consolidated coverage report. Background tasks can continue after a CLI progress message.
 
-All five review commands automatically allow routine project inspection, including Git status, revision lookup, merge bases, comparisons and historical source searches using the [documented command forms](skills/android-review-protocol/SKILL.md#automatic-inspection). During review, agents skip unsupported shell operations. For quick and deep reviews, once you approve the report and destination, the lead uses [preapproved publication commands](skills/android-review-protocol/SKILL.md#publish-a-completed-report) to post it in the same session. GitHub uses `gh`, GitLab uses the project's helper, and curl fallback is preapproved for gp.devpod.ir and gitlab.com note endpoints. Other shell forms may require permission. Specialists retain read-only permissions. Reviewers have edit tools disabled and use existing CI reports for build and test evidence. Switch to Build for implementation. Deep reviews consume more model quota because each specialist has its own context.
+All five review commands automatically allow routine project inspection, including Git status, revision lookup, merge bases, comparisons and historical source searches using the [documented command forms](skills/android-review-protocol/SKILL.md#automatic-inspection). During review, agents skip unsupported shell operations. For quick, auto and deep reviews, the lead uses [preapproved publication commands](skills/android-review-protocol/SKILL.md#publish-a-completed-report) in the same session. GitLab merge request reviews are posted automatically; other targets require your approval of the report and destination. GitHub uses `gh`, GitLab uses the project's helper, and curl fallback is preapproved for gp.devpod.ir and gitlab.com note endpoints. Other shell forms may require permission. Specialists retain read-only permissions. Reviewers have edit tools disabled and use existing CI reports for build and test evidence. Switch to Build for implementation. Deep reviews consume more model quota because each specialist has its own context.
 
 ## Local review performance records
 
@@ -212,7 +219,9 @@ Restart OpenCode after installing the plugin. Each of the five Android review co
 .android-reviews/2026-12-21T11-30-00_fix-ocr-crash_android-deep-review_3e481bf7c152640d.md
 ```
 
-The filename uses local completion time, a filesystem-safe branch name, the command and a unique suffix. A detached checkout uses a short commit ID. The record identifies the checkout HEAD at review start, which can differ from an explicitly reviewed historical commit. Compare matching targets and review types.
+The filename uses local completion time, the reviewed MR identifier such as `mr-494` when the review request names one, otherwise a filesystem-safe branch name, the command and a unique suffix. A detached checkout uses a short commit ID. The record identifies the checkout branch and HEAD at review start, which can differ from an explicitly reviewed historical commit or MR source branch. Compare matching targets and review types.
+
+Temporary review artifacts are removed after the review finishes, including report drafts and project-root MR helper caches such as `.mr<iid>.json`, `.mr<iid>-pipelines.json`, `.mr<iid>-notes.json` and `.mr<iid>-lastreview.txt`.
 
 The plugin measures elapsed time and aggregates observed model steps, tool calls, errors, retries and token usage across the lead and its specialists. Repeated reads compare request arguments and exclude supervisor reads. Finding counts come from top-level bullets under the standard English severity headings. Unavailable counts are marked `n/a`. Successful execution alone does not establish accuracy.
 

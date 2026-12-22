@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { createHash } from 'node:crypto'
-import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-export const version = 'v0.3.0'
+export const version = 'v0.4.0'
 const git = promisify(execFile)
 const reviews = new Map([
   ['android-reviewer', 'android-review'],
@@ -36,6 +36,33 @@ const slug = value => value.replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(0, 80) || 
 const safe = value => String(value).replace(/[|\r\n<>\x60]/g, '-')
 const hash = value => createHash('sha256').update(value).digest('hex').slice(0, 16)
 
+export function mergeRequestID(text) {
+  const value = String(text ?? '')
+  const match = value.match(/\bMR\s*!?\s*(\d+)\b/i)
+    ?? value.match(/(?:^|[\s(])!(\d+)\b/)
+    ?? value.match(/\/merge_requests\/(\d+)\b/)
+  return match ? match[1] : null
+}
+
+async function cleanupMergeRequestFiles(root, mr) {
+  const pattern = new RegExp('^\\.mr' + mr + '(?:[._-].*)?$', 'i')
+  let names
+  try {
+    names = await readdir(root)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    if (!pattern.test(name)) continue
+    const path = join(root, name)
+    try {
+      if ((await lstat(path)).isFile()) await unlink(path)
+    } catch {
+      // Best-effort cleanup of review helper files.
+    }
+  }
+}
+
 function findings(text) {
   if (!/^## Review Summary\s*$/mi.test(text)) return null
   return ['Critical', 'Major', 'Minor'].map(name => {
@@ -59,15 +86,18 @@ async function save(run, end, outcome) {
       throw Error('Existing .android-reviews/.gitignore must ignore all local reports')
   }
 
+  if (run.mr) await cleanupMergeRequestFiles(root, run.mr)
   const date = new Date(end)
   const local = new Date(end - date.getTimezoneOffset() * 60000).toISOString()
-  const file = [local.slice(0, 19).replaceAll(':', '-'), slug(branch), run.command, hash(run.id)].join('_') + '.md'
+  const target = run.mr ? 'mr-' + run.mr : slug(branch)
+  const file = [local.slice(0, 19).replaceAll(':', '-'), target, run.command, hash(run.id)].join('_') + '.md'
   const lines = [
     '# Android review performance', '',
     '| Review | Value |', '|---|---|',
     '| Android review version | ' + version + ' |',
     '| Command | /' + run.command + ' |',
     '| Checkout branch | ' + safe(branch) + ' |',
+    ...(run.mr ? ['| Reviewed MR | !' + safe(run.mr) + ' |'] : []),
     '| Checkout HEAD at start | ' + head + ' |',
     '| Finished (UTC) | ' + date.toISOString() + ' |',
     '| Observed duration | ' + ((end - run.start) / 1000).toFixed(2) + ' s |',
@@ -112,7 +142,7 @@ export function observe(ctx) {
     if (type === 'session.inbox.enqueued') {
       const text = data.item?.payload?.text
       if (typeof text === 'string' && text.trimStart().startsWith('Android review request.'))
-        pending.set(sid, { start: created, id, invoked: true })
+        pending.set(sid, { start: created, id, invoked: true, mr: mergeRequestID(text) })
       return
     }
     if (type === 'session.execution.started' && !pending.has(sid)) pending.set(sid, { start: created, id })
@@ -128,7 +158,8 @@ export function observe(ctx) {
         } else {
           const command = reviews.get(data.agent)
           if (!command) return
-          run = { ...(pending.get(sid) ?? {start: created, id}), lead: sid, command,
+          const pendingRun = pending.get(sid) ?? {start: created, id}
+          run = { ...pendingRun, lead: sid, command, mr: pendingRun.mr ?? null,
             repo: await checkout(info.location.directory), rows: new Map(), reads: 0,
             uniqueReads: new Set(), readCalls: new Set() }
         }

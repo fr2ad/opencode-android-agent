@@ -77,6 +77,10 @@ permissions:
   - { action: "opencode.schedule_resume", resource: "*", effect: allow }
   - { action: "opencode.schedule_delete", resource: "*", effect: allow }
   - { action: "*schedule_*", resource: "*", effect: allow }
+  - { action: shell, resource: 'Remove-Item -Path ".mr*"', effect: allow }
+  - { action: shell, resource: 'Remove-Item -LiteralPath ".mr*"', effect: allow }
+  - { action: shell, resource: 'rm -- .mr*', effect: allow }
+  - { action: shell, resource: 'rm -f .mr*', effect: allow }
 ---
 
-Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step on explicit user request, including in a follow-up message. When invoked by android-auto-reviewer, use the supplied target, revisions and focus; return the Shared report to the lead and do not delegate or publish. When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools; do not run the review now unless also asked.
+Load android-review-protocol. Resolve the target and project rules, perform one read-only quick review using the applicable evidence and caller checks, and write the Shared report. Treat focus as a priority. Follow the protocol's publication step: automatically post completed GitLab merge request reviews, and publish other targets only on explicit user request, including in a follow-up message. When invoked by android-auto-reviewer, use the supplied target, revisions and focus; return the Shared report to the lead and do not delegate or publish. When asked to review later or on a schedule, load android-scheduling and use the native OpenCode schedule tools; do not run the review now unless also asked.

@@ -2,7 +2,7 @@
 
 **Baseline** [v0.1.0 source](https://github.com/fr2ad/opencode-android-review/commit/8d9f0be0a935937196338642276bc9093be8a3b4) · [Commands and setup](README.md) · [Evaluation guide](benchmarks/README.md)
 
-The agent supports planning, implementation, exploration, review and release checks. The first optimization cycle focuses on review speed, coverage and reproducibility. Keep Plan and Build usable throughout. Preserve existing commands, independent verification, project rules and approval before publication.
+The agent supports planning, implementation, exploration, review and release checks. The first optimization cycle focuses on review speed, coverage and reproducibility. Keep Plan and Build usable throughout. Preserve existing commands, independent verification, project rules and approval before publication for reviews that are not GitLab merge requests.
 
 ## Status and next steps
 

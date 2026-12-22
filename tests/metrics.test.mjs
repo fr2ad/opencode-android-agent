@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { observe, types, version } from '../plugins/android-review-metrics/metrics.mjs'
@@ -50,6 +50,29 @@ test('one private file per command, even when the branch and timestamp match', a
   for (const file of files()) assert.match(file, /^\d{4}-\d\d-\d\dT.*_fix-ocr-crash_android-.*\.md$/)
   assert.equal(git('status','--porcelain','-uall'),'')
   assert.equal(readFileSync(join(out,'.gitignore'),'utf8'),'*\n')
+})
+
+test('merge request reviews name the file by MR number and remove MR helper files', async t => {
+  const {out, files, send} = project(t)
+  const root = join(out, '..')
+  for (const name of ['.mr494.json', '.mr494-notes.json', '.mr494-lastreview.txt'])
+    writeFileSync(join(root, name), 'fixture')
+  writeFileSync(join(root, '.mr500.json'), 'keep')
+  await send('inbox.enqueued', {item: {payload: {text: 'Android review request. Review MR !494.'}}})
+  await send('execution.started')
+  await send('step.started', {agent: 'android-auto-reviewer', model})
+  await send('text.ended', {text: report})
+  await send('execution.succeeded')
+  assert.equal(files().length, 1)
+  assert.match(files()[0], /^\d{4}-\d\d-\d\dT.*_mr-494_android-auto-review_[a-f0-9]{16}\.md$/)
+  assert.ok(!files()[0].includes('fix-ocr-crash'))
+  const md = readFileSync(join(out, files()[0]), 'utf8')
+  assert.match(md, /\| Checkout branch \| fix\/ocr-crash \|/)
+  assert.match(md, /\| Reviewed MR \| !494 \|/)
+  assert.equal(existsSync(join(root, '.mr494.json')), false)
+  assert.equal(existsSync(join(root, '.mr494-notes.json')), false)
+  assert.equal(existsSync(join(root, '.mr494-lastreview.txt')), false)
+  assert.equal(existsSync(join(root, '.mr500.json')), true)
 })
 
 test('child activity rolls up once and a publication follow-up adds no file', async t => {
